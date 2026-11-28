@@ -685,6 +685,29 @@ td.tp-col-active{background:var(--surface3);}
   .adm-submit-btn{width:100%;justify-content:center;}
 }
 </style>
+<style id="hcp-styles">
+.hcp-child{padding:16px 18px;margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.hcp-av{width:58px;height:58px;border-radius:16px;background:linear-gradient(135deg,var(--teal),#0e7a67);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#fff;flex-shrink:0;position:relative;overflow:hidden}
+.hcp-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hcp-sec{padding:18px;margin-bottom:14px}
+.hcp-sec h4{margin:0 0 4px;font-size:.88rem;color:var(--text)}
+.hcp-sec .hcp-hint{font-size:.72rem;color:var(--text3);margin-bottom:12px;line-height:1.5}
+.hcp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.hcp-grid .tp-pf-field.full{grid-column:1/-1}
+.hcp-grid select,.hcp-grid textarea{width:100%;margin-top:5px;padding:.65rem .8rem;border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:.82rem;outline:none;font-family:inherit;box-sizing:border-box}
+.hcp-grid select:focus,.hcp-grid textarea:focus{border-color:var(--blue-lt)}
+.hcp-pk{border:1px dashed var(--border);border-radius:12px;padding:12px;margin-bottom:10px}
+.hcp-pk-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:.74rem;font-weight:800;color:var(--text3)}
+.hcp-status{font-size:.72rem;font-weight:700;padding:4px 11px;border-radius:20px}
+.hcp-status.none{background:rgba(243,156,18,.15);color:var(--orange-dk)}
+.hcp-status.pending{background:rgba(41,128,185,.15);color:var(--blue-lt)}
+.hcp-status.approved{background:rgba(39,174,96,.15);color:var(--green-dk)}
+.hcp-status.rejected{background:rgba(231,76,60,.15);color:var(--red-dk)}
+.hcp-banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;margin-bottom:16px;border:1.5px solid var(--orange);background:rgba(243,156,18,.08)}
+.hcp-banner b{color:var(--text)}
+.hcp-kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--border);font-size:.8rem;color:var(--text2)}
+.hcp-kv b{color:var(--text);text-align:right;font-weight:700}
+</style>
 </head>
 <body>
 
@@ -988,6 +1011,7 @@ td.tp-col-active{background:var(--surface3);}
       <div class="tp-nav-label">Your Child</div>
       <div class="tp-nav-item" data-view="gradebook"><span class="tp-nav-icon">📊</span> Grades</div>
       <div class="tp-nav-item" data-view="students"><span class="tp-nav-icon">🗓️</span> Attendance</div>
+        <div class="tp-nav-item" data-view="homecontacts"><span class="tp-nav-icon">📞</span> Home Contacts <span class="tp-nav-badge" id="nav-hcp-badge" style="display:none;background:var(--orange)">!</span></div>
       <div class="tp-nav-label">Admissions</div>
       <div class="tp-nav-item" data-view="admission"><span class="tp-nav-icon">📝</span> Request Admission</div>
       <div class="tp-nav-label">School</div>
@@ -1075,6 +1099,7 @@ td.tp-col-active{background:var(--surface3);}
         </div>
 
         <div id="tp-overview-body" style="display:none;">
+          <div id="hcp-banner"></div>
           <div class="tp-section-hdr">
             <h3>Performance Analytics</h3>
             <p>Quick snapshot, then the full trend, subject mix, and attendance picture</p>
@@ -1307,11 +1332,60 @@ td.tp-col-active{background:var(--surface3);}
       </div>
 
       <!-- ── GRADES ── -->
+      <div class="tp-view" id="view-homecontacts">
+        <div class="tp-section-hdr"><div><h3>Home Contacts</h3><p>Tell the school how to reach you and who may collect your child. The school reviews every update before it is saved.</p></div></div>
+        <div class="tp-card tp-empty" id="hcp-nochild" style="display:none">Link your child on the Profile page first, then come back here.</div>
+        <div id="hcp-main" style="display:none">
+          <div class="tp-card hcp-child" id="hcp-child-card"></div>
+          <div id="hcp-onfile"></div>
+          <div id="hcp-formwrap">
+          <div class="tp-card hcp-sec">
+            <h4>Who is filling this in?</h4>
+            <div class="hcp-grid"><div class="tp-pf-field"><label>I am the child's</label>
+              <select id="hcp-me"><option value="Father">Father</option><option value="Mother">Mother</option><option value="Guardian">Guardian</option><option value="Other">Other relative</option></select></div></div>
+          </div>
+          <div class="tp-card hcp-sec"><h4>👨 Father</h4><div class="hcp-grid">
+            <div class="tp-pf-field full"><label>Full name</label><input type="text" id="hcp-fn" autocomplete="off" placeholder=""></div>
+            <div class="tp-pf-field"><label>Phone number</label><input type="tel" id="hcp-fp" autocomplete="off" placeholder="e.g. 0712 345 678"></div>
+            <div class="tp-pf-field"><label>National ID number</label><input type="text" id="hcp-fid" autocomplete="off" placeholder=""></div>
+          </div></div>
+          <div class="tp-card hcp-sec"><h4>👩 Mother</h4><div class="hcp-grid">
+            <div class="tp-pf-field full"><label>Full name</label><input type="text" id="hcp-mn" autocomplete="off" placeholder=""></div>
+            <div class="tp-pf-field"><label>Phone number</label><input type="tel" id="hcp-mp" autocomplete="off" placeholder="e.g. 0722 345 678"></div>
+            <div class="tp-pf-field"><label>National ID number</label><input type="text" id="hcp-mid" autocomplete="off" placeholder=""></div>
+          </div></div>
+          <div class="tp-card hcp-sec"><h4>🧑 Guardian <span style="font-weight:500;color:var(--text3)">(only if the child lives with someone else)</span></h4><div class="hcp-grid">
+            <div class="tp-pf-field full"><label>Full name</label><input type="text" id="hcp-gn" autocomplete="off" placeholder=""></div>
+            <div class="tp-pf-field"><label>Phone number</label><input type="tel" id="hcp-gp" autocomplete="off" placeholder=""></div>
+            <div class="tp-pf-field"><label>National ID number</label><input type="text" id="hcp-gid" autocomplete="off" placeholder=""></div>
+          </div></div>
+          <div class="tp-card hcp-sec"><h4>🏠 Child &amp; home</h4><div class="hcp-grid">
+            <div class="tp-pf-field"><label>Child’s birth certificate number</label><input type="text" id="hcp-bc" autocomplete="off" placeholder=""></div>
+            <div class="tp-pf-field"><label>Home / emergency phone</label><input type="tel" id="hcp-home" autocomplete="off" placeholder=""></div>
+            <div class="tp-pf-field"><label>Who should the school call first?</label>
+              <select id="hcp-primary"><option value="">Select</option><option value="Father">Father</option><option value="Mother">Mother</option><option value="Guardian">Guardian</option><option value="Home">Home / emergency number</option></select></div>
+            <div class="tp-pf-field full"><label>Notes for the school (best time to call, alternative contact…)</label><textarea id="hcp-note" rows="2" maxlength="300"></textarea></div>
+          </div></div>
+          <div class="tp-card hcp-sec"><h4>🚸 People allowed to collect your child</h4>
+            <div class="hcp-hint">Add anyone besides the parents who may pick the child up (up to 5). They will be asked for their National ID at the gate.</div>
+            <div id="hcp-pk-list"></div>
+            <button class="tp-btn tp-btn-outline" id="hcp-pk-add" type="button">➕ Add a person</button>
+          </div>
+          <div class="tp-card hcp-sec">
+            <label style="display:flex;gap:10px;align-items:flex-start;font-size:.78rem;color:var(--text2);line-height:1.5"><input type="checkbox" id="hcp-declare" style="margin-top:3px"> I confirm these details are correct and that I am the parent or guardian of this child. I understand they are kept private by the school and are not printed on report cards.</label>
+          </div>
+          <div class="tp-err" id="hcp-err"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px"><button class="tp-btn tp-btn-primary" id="hcp-submit" type="button">📨 Send to school</button></div>
+          </div><!-- /hcp-formwrap -->
+        </div>
+      </div>
+
       <div class="tp-view" id="view-gradebook">
         <div class="tp-section-hdr">
           <div><h3>Grades</h3><p id="gr-sub">Full subject breakdown for your child</p></div>
           <button class="tp-btn tp-btn-outline" id="gr-download-btn" style="white-space:nowrap;">⬇ Download Report Card</button>
         </div>
+        <div id="hcp-ack-card"></div>
         <div id="gb-table-holder"></div>
       </div>
 
@@ -1759,6 +1833,7 @@ const viewTitles = {
   gradebook: ['Grades', 'Full subject breakdown'],
   students: ['Attendance', "Your child's attendance record"],
   admission: ['Request Admission', 'Apply to enroll a new child'],
+  homecontacts: ['Home Contacts', 'Keep your contact details up to date'],
   calendar: ['School Calendar', 'Term dates, exams & school events'],
   announcements: ['Announcements', 'Updates from the school'],
   teachermsg: ['Message a Teacher', "Reach your child's class teacher directly"],
@@ -2386,6 +2461,7 @@ function renderEverythingForActiveChild(){
   renderLatestAnnouncementPreview();
   filterAnnouncementsForChild();
   renderTeacherSelect();
+  if(typeof hcpRender === 'function') hcpRender();
 }
 
 function renderOverview(record){
@@ -3366,7 +3442,7 @@ function markThreadsSeen(list, fromVal){
 function bellUnreadCount(){
   const inqUnread = latestInquiries.filter(f => { const t = lastAdminReplyTime(f); return t > 0 && t > (f.parentSeenAt||0); }).length;
   const tmUnread = latestTeacherMsgs.filter(f => { const t = lastReplyTimeFrom(f,'teacher'); return t > 0 && t > (f.parentSeenAt||0); }).length;
-  return inqUnread + tmUnread;
+  return inqUnread + tmUnread + (typeof hcpUnreadNotices === 'function' ? hcpUnreadNotices() : 0);
 }
 function updateBellBadge(){
   const badge = document.getElementById('tp-bell-badge');
@@ -3395,6 +3471,13 @@ function renderBellPanel(){
     html += '<div class="tp-bell-sec-title">New replies</div>';
     html += unreadReplies.map(r => `<div class="tp-bell-item"><div class="tp-bell-item-title">${escapeHtml(r.from)} replied</div><div class="tp-bell-item-sub">${escapeHtml((r.f.message||'').slice(0,60))}${(r.f.message||'').length>60?'…':''} · ${new Date(r.when).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div></div>`).join('');
   }
+  if(typeof hcpNotices === 'function'){
+    const ns = hcpNotices().slice(0,4);
+    if(ns.length){
+      html += '<div class="tp-bell-sec-title">School updates</div>';
+      html += ns.map(n => `<div class="tp-bell-item" data-bell-view="${n.view}" style="cursor:pointer;${n.unread?'font-weight:700;':''}"><div class="tp-bell-item-title">${escapeHtml(n.title)}</div><div class="tp-bell-item-sub">${escapeHtml(n.sub||'')}</div></div>`).join('');
+    }
+  }
   html += '<div class="tp-bell-sec-title">Recent announcements</div>';
   html += recentAnnouncements.length
     ? recentAnnouncements.map(a => `<div class="tp-bell-item"><div class="tp-bell-item-title">${escapeHtml(a.title||'Untitled')}</div><div class="tp-bell-item-sub">${escapeHtml((a.message||'').slice(0,60))}${(a.message||'').length>60?'…':''}</div></div>`).join('')
@@ -3413,6 +3496,7 @@ document.getElementById('tp-bell-btn').addEventListener('click', (e) => {
   if(opening){
     markInquiriesSeen(latestInquiries);
     markThreadsSeen(latestTeacherMsgs, 'teacher');
+    if(typeof hcpMarkNoticesSeen === 'function'){ hcpMarkNoticesSeen(); renderBellPanel(); }
   }
 });
 document.addEventListener('click', (e) => {
@@ -3956,6 +4040,7 @@ async function enterApprovedApp(user){
   startAnnouncementsListener();
   startInquiriesListener();
   startAdmissionListener();
+  startHcpListener();
   startCalendarListener();
   startTeacherMessagesListener();
   loadTeachersList();
@@ -3964,6 +4049,8 @@ async function enterApprovedApp(user){
   document.getElementById('tp-shell').style.display = 'flex';
   document.querySelector('.tp-theme-toggle').style.display = 'none';
   tickClock();
+  if(location.hash === '#homecontacts') showView('homecontacts');
+  else if(location.hash === '#grades') showView('gradebook');
 }
 function exitApprovedApp(){
   isInsideApp = false;
@@ -4179,6 +4266,282 @@ onAuthStateChanged(auth, async (user)=>{
     hideLoader();
   }
 });
+
+/* ══════════════════════════════════════════
+   HOME CONTACTS — parents send contact details, birth cert / ID numbers and
+   authorised pick-up persons to the school for REVIEW.
+   Written to RTDB  contactSubmissions/{parentUid}/{assessmentKey}  (a parent can only
+   read/write their own subtree); the school's Results Portal "Home Contacts" page
+   shows an inbox where the class teacher approves → data is copied into the school's
+   private studentContacts record and the learner is marked verified.
+══════════════════════════════════════════ */
+let _hcpSubs = {};            // asmKey -> submission (this parent's own)
+let unsubHcp = null;
+let _hcpFormChild = null;
+let _hcpPk = [];              // pick-up rows being edited
+const HCP_RELS = ['Grandparent','Uncle','Aunt','Brother (18+)','Sister (18+)','Neighbour','Family friend','Other'];
+
+function _hcpKey(asm){ return String(asm||'').trim().replace(/[.#$\/\[\]\s]/g,'_'); }
+function _hcpNormPhone(v){
+  let s = String(v==null?'':v).trim().replace(/[\s\-()]/g,'');
+  if(/^[71]\d{8}$/.test(s)) s = '0'+s;
+  if(/^\+?254[71]\d{8}$/.test(s)) s = '0'+s.replace(/^\+?254/,'');
+  return s;
+}
+const _hcpPhoneOk = v => /^\+?\d{9,13}$/.test(v);
+const _hcpIdOk = v => /^[A-Za-z0-9\/\-]{4,20}$/.test(v);
+function _hcpChild(){
+  const rec = activeChildRecord(); if(!rec) return null;
+  const asm = String(rec['Assessment No']||'').trim();
+  const g = String(rec['Grade']||''); const m = g.match(/Grade\s*\d+/i);
+  return { rec, asm, key:_hcpKey(asm), name: rec['Official Student Name']||'Your child', grade: m ? m[0] : g };
+}
+let _hcpView = {}, _hcpAcks = {}, unsubHcpV = null, unsubHcpA = null, _hcpShowForm = false;
+const _hcpReq = new Set();
+function startHcpListener(){
+  if(unsubHcp) return;
+  const user = auth.currentUser; if(!user) return;
+  unsubHcp = onValue(ref(db, 'contactSubmissions/'+user.uid), (snap)=>{
+    _hcpSubs = snap.exists() ? snap.val() : {};
+    hcpRender(true);
+  }, ()=>{ _hcpSubs = {}; hcpRender(true); });
+  // Masked copy of what the school has on file (written by the school's Results Portal)
+  unsubHcpV = onValue(ref(db, 'parentView/'+user.uid), (snap)=>{ _hcpView = snap.exists() ? snap.val() : {}; hcpRender(true); }, ()=>{ _hcpView = {}; });
+  unsubHcpA = onValue(ref(db, 'reportAcks/'+user.uid), (snap)=>{ _hcpAcks = snap.exists() ? snap.val() : {}; hcpRender(true); }, ()=>{ _hcpAcks = {}; });
+}
+function _hcpStatus(sub){ return sub ? String(sub.status||'pending').toLowerCase() : 'none'; }
+
+function hcpRender(fromListener){
+  const main = document.getElementById('hcp-main'); if(!main) return;
+  const ch = _hcpChild();
+  document.getElementById('hcp-nochild').style.display = ch ? 'none' : '';
+  main.style.display = ch ? '' : 'none';
+  hcpRenderBanner(ch);
+  hcpRenderAck(ch);
+  if(typeof renderBellPanel === 'function') renderBellPanel();
+  if(!ch) return;
+  const sub = _hcpSubs[ch.key], st = _hcpStatus(sub);
+  const when = sub && sub.submittedAt ? new Date(sub.submittedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : '';
+  let pill, note = '';
+  if(st==='approved'){ pill='<span class="hcp-status approved">✅ Verified by the school</span>'; note = 'Reviewed '+(sub.reviewedAt?new Date(sub.reviewedAt).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'')+'. Need to change something? Send an update below.'; }
+  else if(st==='pending'){ pill='<span class="hcp-status pending">⏳ Sent '+escapeHtml(when)+' — awaiting school review</span>'; note=sub.confirmOnly?'You confirmed the details on file.':'You can still edit and re-send.'; }
+  else if(st==='rejected'){ pill='<span class="hcp-status rejected">✖ Needs correction</span>'; note = sub.rejectReason ? 'School note: '+sub.rejectReason : 'Please check your details and send again.'; }
+  else { pill='<span class="hcp-status none">Not sent yet</span>'; note='Please check what the school has, or fill in the form. It takes about 2 minutes.'; }
+  document.getElementById('hcp-child-card').innerHTML =
+    makePhotoAvatar(ch.name, ch.grade, 'hcp-av') +
+    '<div style="flex:1;min-width:180px"><div style="font-weight:800;color:var(--text);font-size:1rem">'+escapeHtml(ch.name)+'</div>'+
+    '<div style="font-size:.75rem;color:var(--text3);margin:2px 0 6px">'+escapeHtml(ch.grade)+' · Assessment No '+escapeHtml(ch.asm)+'</div>'+pill+
+    '<div style="font-size:.75rem;color:var(--text2);margin-top:6px">'+escapeHtml(note)+'</div></div>';
+  // Only (re)fill the form when the child changes or on first load — never wipe what the parent is typing.
+  if(_hcpFormChild !== ch.key){ _hcpFormChild = ch.key; _hcpShowForm = false; hcpFillForm(sub && sub.data, sub); }
+  else if(fromListener && !_hcpDirty) hcpFillForm(sub && sub.data, sub);
+  // What the school has on file → one-tap confirm
+  const mir = _hcpView[ch.key];
+  if(!mir && !_hcpReq.has(ch.key)){
+    _hcpReq.add(ch.key);
+    const u = auth.currentUser;
+    if(u) update(ref(db, 'contactSyncRequests/'+u.uid+'/'+ch.key), { asm: ch.asm, at: Date.now() }).catch(()=>{});
+  }
+  const onFile = !!(mir && !mir.empty);
+  hcpRenderOnFile(ch, mir, st);
+  document.getElementById('hcp-formwrap').style.display = (!onFile || _hcpShowForm || st==='rejected') ? '' : 'none';
+}
+function hcpRenderOnFile(ch, mir, st){
+  const box = document.getElementById('hcp-onfile'); if(!box) return;
+  if(!mir){ box.innerHTML = '<div class="tp-card hcp-sec"><div class="hcp-hint" style="margin:0">Checking what the school has on file for '+escapeHtml(ch.name)+'… (this can take a little while the first time)</div></div>'; return; }
+  if(mir.empty){ box.innerHTML = '<div class="tp-card hcp-sec"><h4>Nothing on file yet</h4><div class="hcp-hint" style="margin:0">The school does not have contact details for '+escapeHtml(ch.name)+' yet. Please fill in the form below.</div></div>'; return; }
+  const row = (lab,val)=> val ? '<div class="hcp-kv"><span>'+lab+'</span><b>'+escapeHtml(val)+'</b></div>' : '';
+  const person = (lab,p)=> (p && (p.name||p.phone||p.id)) ? row(lab, [p.name,p.phone,p.id?('ID '+p.id):''].filter(Boolean).join(' · ')) : '';
+  const pk = mir.pickup || [];
+  const rows = person('👨 Father',mir.father)+person('👩 Mother',mir.mother)+person('🧑 Guardian',mir.guardian)+row('🏠 Home phone',mir.home)+row('Birth cert',mir.bc)+row('📞 Call first',mir.primary)+
+    (pk.length ? row('🚸 May collect child', pk.map(x=>x.name+' ('+x.rel+')').join(', ')) : '');
+  const pending = st==='pending';
+  box.innerHTML = '<div class="tp-card hcp-sec"><h4>What the school has on file '+(mir.verified?'<span class="hcp-status approved" style="margin-left:6px">✅ Verified</span>':'')+'</h4>'+
+    '<div class="hcp-hint">Parts of each number are hidden to protect your privacy. Is everything still correct?</div>'+rows+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="tp-btn tp-btn-primary" id="hcp-confirm-btn" type="button"'+(pending?' disabled':'')+'>✅ Yes, still correct</button>'+
+    '<button class="tp-btn tp-btn-outline" id="hcp-change-btn" type="button">✏️ Change details</button></div>'+
+    (pending?'<div class="hcp-hint" style="margin:8px 0 0">Your reply is waiting for the school to review.</div>':'')+'</div>';
+  document.getElementById('hcp-change-btn').onclick = ()=>{ _hcpShowForm = !_hcpShowForm; document.getElementById('hcp-formwrap').style.display = _hcpShowForm ? '' : 'none'; if(_hcpShowForm) document.getElementById('hcp-formwrap').scrollIntoView({behavior:'smooth',block:'start'}); };
+  document.getElementById('hcp-confirm-btn').onclick = async ()=>{
+    const user = auth.currentUser; if(!user) return;
+    const btn = document.getElementById('hcp-confirm-btn'); btn.disabled = true;
+    try{
+      await update(ref(db, 'contactSubmissions/'+user.uid+'/'+ch.key), {
+        asm: ch.asm, childName: ch.name, grade: ch.grade, parentUid: user.uid, parentEmail: user.email||'',
+        parentName: (currentProfile && currentProfile.name) || user.displayName || '',
+        submittedAs: (currentProfile && currentProfile.relationship) || 'Parent',
+        status:'pending', submittedAt: Date.now(), confirmOnly:true, reviewedAt:null, reviewedBy:null, rejectReason:null, data:null
+      });
+      if(window.Swal) Swal.fire({ title:'Thank you', text:'You confirmed the details on file. The school will mark them verified.', icon:'success', confirmButtonColor:'#2980b9' });
+      else notify('Confirmed. Thank you.','success');
+    }catch(e){ btn.disabled = false; notify("Couldn't send that — please try again.",'error'); }
+  };
+}
+let _hcpDirty = false;
+document.addEventListener('input', (e)=>{ if(e.target && e.target.closest && e.target.closest('#hcp-main')) _hcpDirty = true; });
+
+function hcpRenderBanner(ch){
+  const box = document.getElementById('hcp-banner'), badge = document.getElementById('nav-hcp-badge');
+  if(!box) return;
+  const st = ch ? _hcpStatus(_hcpSubs[ch.key]) : 'approved';
+  const need = ch && (st==='none' || st==='rejected');
+  const ackNeed = ch && hcpAckPending(ch);
+  if(badge) badge.style.display = need ? '' : 'none';
+  let html = '';
+  if(ackNeed) html += '<div class="tp-card hcp-banner"><div style="font-size:1.4rem">📖</div><div style="flex:1;min-width:200px"><b>'+escapeHtml(ch.name)+'’s report card is ready</b><div style="font-size:.76rem;color:var(--text2);margin-top:2px">Please review it and let the school know you have seen it.</div></div><button class="tp-btn tp-btn-primary" id="hcp-banner-ack" type="button">View &amp; acknowledge</button></div>';
+  if(need) html += '<div class="tp-card hcp-banner"><div style="font-size:1.4rem">📞</div><div style="flex:1;min-width:200px"><b>'+(st==='rejected'?'The school asked for a correction to ':'Please confirm ')+escapeHtml(ch.name)+'’s home contact details</b><div style="font-size:.76rem;color:var(--text2);margin-top:2px">Phone numbers, ID numbers and who may collect your child — takes about 2 minutes.</div></div><button class="tp-btn tp-btn-primary" id="hcp-banner-btn" type="button">Update now</button></div>';
+  box.innerHTML = html;
+  const b1 = document.getElementById('hcp-banner-btn'); if(b1) b1.addEventListener('click', ()=>showView('homecontacts'));
+  const b2 = document.getElementById('hcp-banner-ack'); if(b2) b2.addEventListener('click', ()=>showView('gradebook'));
+}
+
+function hcpFillForm(d, sub){
+  d = d || {};
+  ['fn','fp','fid','mn','mp','mid','gn','gp','gid','bc','home','note'].forEach(k=>{ const el=document.getElementById('hcp-'+k); if(el) el.value = d[k]||''; });
+  document.getElementById('hcp-primary').value = d.primary || '';
+  document.getElementById('hcp-me').value = (sub && sub.submittedAs) || 'Mother';
+  _hcpPk = Object.values(d.pickup||{}).map(p=>({name:p.name||'',rel:p.rel||'',phone:p.phone||'',nid:p.nid||''}));
+  hcpRenderPk();
+  document.getElementById('hcp-declare').checked = false;
+  document.getElementById('hcp-err').classList.remove('on');
+  _hcpDirty = false;
+}
+function hcpRenderPk(){
+  const box = document.getElementById('hcp-pk-list');
+  box.innerHTML = _hcpPk.map((p,i)=>
+    '<div class="hcp-pk"><div class="hcp-pk-top"><span>PERSON '+(i+1)+'</span><button type="button" class="tp-btn tp-btn-outline" data-pk-del="'+i+'" style="padding:.3rem .7rem;font-size:.7rem">Remove</button></div>'+
+    '<div class="hcp-grid"><div class="tp-pf-field full"><label>Full name</label><input type="text" data-pk="'+i+'" data-f="name" value="'+escapeHtml(p.name)+'"></div>'+
+    '<div class="tp-pf-field"><label>Relationship</label><input type="text" list="hcp-rels" data-pk="'+i+'" data-f="rel" value="'+escapeHtml(p.rel)+'" placeholder="e.g. Grandparent"></div>'+
+    '<div class="tp-pf-field"><label>Phone</label><input type="tel" data-pk="'+i+'" data-f="phone" value="'+escapeHtml(p.phone)+'"></div>'+
+    '<div class="tp-pf-field"><label>National ID number</label><input type="text" data-pk="'+i+'" data-f="nid" value="'+escapeHtml(p.nid)+'"></div></div></div>').join('')+
+    '<datalist id="hcp-rels">'+HCP_RELS.map(x=>'<option value="'+x+'">').join('')+'</datalist>';
+  document.getElementById('hcp-pk-add').style.display = _hcpPk.length>=5 ? 'none' : '';
+}
+document.getElementById('hcp-pk-add').addEventListener('click', ()=>{ if(_hcpPk.length<5){ _hcpPk.push({name:'',rel:'',phone:'',nid:''}); hcpRenderPk(); _hcpDirty=true; } });
+document.getElementById('hcp-pk-list').addEventListener('input', (e)=>{
+  const el=e.target; if(el.dataset && el.dataset.pk!==undefined){ _hcpPk[+el.dataset.pk][el.dataset.f]=el.value; }
+});
+document.getElementById('hcp-pk-list').addEventListener('click', (e)=>{
+  const b=e.target.closest('[data-pk-del]'); if(b){ _hcpPk.splice(+b.dataset.pkDel,1); hcpRenderPk(); _hcpDirty=true; }
+});
+
+document.getElementById('hcp-submit').addEventListener('click', async ()=>{
+  const errEl = document.getElementById('hcp-err'); errEl.classList.remove('on');
+  const fail = m => { errEl.textContent=m; errEl.classList.add('on'); errEl.scrollIntoView({block:'center',behavior:'smooth'}); };
+  const user = auth.currentUser; if(!user) return fail('Please sign in again.');
+  const ch = _hcpChild(); if(!ch || !ch.asm) return fail('Link your child first.');
+  const v = id => document.getElementById('hcp-'+id).value.trim();
+  const data = { fn:v('fn'), fp:_hcpNormPhone(v('fp')), fid:v('fid'), mn:v('mn'), mp:_hcpNormPhone(v('mp')), mid:v('mid'),
+                 gn:v('gn'), gp:_hcpNormPhone(v('gp')), gid:v('gid'), bc:v('bc'), home:_hcpNormPhone(v('home')), primary:v('primary'), note:v('note') };
+  for(const k of ['fp','mp','gp','home']) if(data[k] && !_hcpPhoneOk(data[k])) return fail('Please check the phone number you entered ('+({fp:'Father',mp:'Mother',gp:'Guardian',home:'Home'})[k]+').');
+  for(const k of ['fid','mid','gid','bc']) if(data[k] && !_hcpIdOk(data[k])) return fail('Please check the '+({fid:'Father’s ID',mid:'Mother’s ID',gid:'Guardian’s ID',bc:'birth certificate'})[k]+' number — use letters, numbers, - or / only (4–20 characters).');
+  const _mir = _hcpView[ch.key], _onFile = !!(_mir && !_mir.empty);
+  if(!_onFile && !(data.fp||data.mp||data.gp||data.home)) return fail('Please give at least one phone number the school can reach you on.');
+  const pickup = {}; const now = Date.now();
+  for(let i=0;i<_hcpPk.length;i++){
+    const p=_hcpPk[i], name=(p.name||'').trim(), rel=(p.rel||'').trim(), phone=_hcpNormPhone(p.phone), nid=(p.nid||'').trim();
+    if(!name && !rel && !phone && !nid) continue;
+    if(!name || !rel || !_hcpPhoneOk(phone)) return fail('Collection person '+(i+1)+': please give a name, relationship and a valid phone number.');
+    if(nid && !_hcpIdOk(nid)) return fail('Collection person '+(i+1)+': please check the ID number.');
+    pickup['p'+now+i] = { name, rel, phone, nid };
+  }
+  if(Object.keys(pickup).length) data.pickup = pickup;
+  Object.keys(data).forEach(k=>{ if(data[k]==='' ) delete data[k]; });
+  if(_onFile && !Object.keys(data).length) return fail('Nothing to send — change at least one field, or use “Yes, still correct” above. (Blank fields keep what the school has.)');
+  if(!document.getElementById('hcp-declare').checked) return fail('Please tick the confirmation box before sending.');
+
+  const btn = document.getElementById('hcp-submit'); btn.disabled = true; const label = btn.innerHTML; btn.innerHTML = 'Sending…';
+  try{
+    await update(ref(db, 'contactSubmissions/'+user.uid+'/'+ch.key), {
+      asm: ch.asm, childName: ch.name, grade: ch.grade,
+      parentUid: user.uid, parentEmail: user.email||'', parentName: (currentProfile && currentProfile.name) || user.displayName || '',
+      submittedAs: document.getElementById('hcp-me').value,
+      status: 'pending', submittedAt: now,
+      reviewedAt: null, reviewedBy: null, rejectReason: null,
+      data
+    });
+    _hcpDirty = false; _hcpShowForm = false;
+    if(window.Swal) Swal.fire({ title:'Sent to school', text:'Thank you. The class teacher will review your details and they will show as verified once approved.', icon:'success', confirmButtonColor:'#2980b9' });
+    else notify('Sent to school for review.', 'success');
+  }catch(err){
+    fail("Couldn't send that — please check your connection and try again.");
+  }finally{ btn.disabled = false; btn.innerHTML = label; }
+});
+
+/* ── school updates in the bell + report-card acknowledgement ── */
+function _hcpSeenKey(){ const u=auth.currentUser; return 'hcpSeen_'+(u?u.uid:''); }
+function hcpNotices(){
+  const out = [], seen = (()=>{ try{ return +(localStorage.getItem(_hcpSeenKey())||0); }catch(e){ return 0; } })();
+  Object.values(_hcpSubs||{}).forEach(s=>{
+    const st = _hcpStatus(s);
+    if((st==='approved' || st==='rejected') && s.reviewedAt){
+      out.push({ when:s.reviewedAt, unread: s.reviewedAt > seen, view:'homecontacts',
+        title: st==='approved' ? '✅ Contact details verified' : '✖ Contact update needs a correction',
+        sub: (s.childName||'') + (st==='rejected' && s.rejectReason ? ' — '+s.rejectReason : '') });
+    }
+  });
+  const ch = _hcpChild();
+  if(ch && hcpAckPending(ch)) out.push({ when:Date.now(), unread:true, view:'gradebook', title:'📖 Report card ready', sub:'Please acknowledge '+ch.name+'’s report' });
+  return out.sort((a,b)=>b.when-a.when);
+}
+function hcpUnreadNotices(){ try{ return hcpNotices().filter(n=>n.unread).length; }catch(e){ return 0; } }
+function hcpMarkNoticesSeen(){ try{ localStorage.setItem(_hcpSeenKey(), String(Date.now())); }catch(e){} }
+document.getElementById('tp-bell-panel').addEventListener('click', (e)=>{
+  const it = e.target.closest && e.target.closest('[data-bell-view]');
+  if(it){ showView(it.dataset.bellView); document.getElementById('tp-bell-panel').classList.remove('show'); }
+});
+document.querySelector('.tp-nav-item[data-view="homecontacts"]').addEventListener('click', ()=>{ hcpMarkNoticesSeen(); if(typeof renderBellPanel==='function') renderBellPanel(); });
+
+const _hcpOrderKey = (compound)=>{
+  const c = String(compound||'');
+  const year = (c.match(/(\d{4})/)||['','0'])[1];
+  const cyc = c.match(/-([A-Za-z])(\d+)-/);
+  const letter = cyc ? cyc[1].toUpperCase() : 'A', num = cyc ? parseInt(cyc[2],10) : 0;
+  const term = (c.match(/Term\s*(\d+)/i)||['','0'])[1];
+  return year+'_'+letter+'_'+String(num).padStart(2,'0')+'_'+String(term).padStart(2,'0');
+};
+const _hcpExamLabel = rec => String(rec['Grade']||rec['Term']||'').replace(/-IND\d+\s*$/i,'').trim();
+const _hcpAckKey = (asmKey,label) => asmKey+'__'+String(label).replace(/[^\w\-]/g,'_');
+let _hcpAckSel = null;
+function _hcpExams(ch){
+  const seen = new Set(), out = [];
+  examHistoryFor(ch.rec).forEach(r=>{ const label=_hcpExamLabel(r); if(label && !seen.has(label)){ seen.add(label); out.push({label,rec:r}); } });
+  return out.sort((a,b)=>_hcpOrderKey(b.label).localeCompare(_hcpOrderKey(a.label)));
+}
+function hcpAckPending(ch){
+  if(!ch) return false;
+  const ex = _hcpExams(ch); if(!ex.length) return false;
+  return !_hcpAcks[_hcpAckKey(ch.key, ex[0].label)];
+}
+function hcpRenderAck(ch){
+  const box = document.getElementById('hcp-ack-card'); if(!box) return;
+  if(!ch){ box.innerHTML=''; return; }
+  const ex = _hcpExams(ch); if(!ex.length){ box.innerHTML=''; return; }
+  const sel = ex.find(x=>x.label===_hcpAckSel) || ex[0];
+  const ack = _hcpAcks[_hcpAckKey(ch.key, sel.label)];
+  const opts = ex.length>1 ? '<select id="hcp-ack-exam" style="margin:6px 0 10px;padding:.5rem .7rem;border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:.8rem">'+ex.map(x=>'<option value="'+escapeHtml(x.label)+'"'+(x.label===sel.label?' selected':'')+'>'+escapeHtml(x.label)+(_hcpAcks[_hcpAckKey(ch.key,x.label)]?' ✓':'')+'</option>').join('')+'</select>' : '<div style="font-size:.8rem;color:var(--text2);margin:4px 0 10px">'+escapeHtml(sel.label)+'</div>';
+  let body;
+  if(ack){
+    body = '<span class="hcp-status approved">✅ You acknowledged this report on '+new Date(ack.ackAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'</span>'+(ack.comment?'<div style="margin-top:8px;font-size:.8rem;color:var(--text2)">Your comment: “'+escapeHtml(ack.comment)+'”</div>':'');
+  } else {
+    body = '<textarea id="hcp-ack-comment" rows="2" maxlength="200" placeholder="Optional comment for the class teacher (e.g. “Will help him improve in Maths”)" style="width:100%;padding:.65rem .8rem;border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:.82rem;font-family:inherit;box-sizing:border-box;margin-bottom:10px"></textarea>'+
+           '<button class="tp-btn tp-btn-primary" id="hcp-ack-btn" type="button">✅ I have seen this report</button>';
+  }
+  box.innerHTML = '<div class="tp-card hcp-sec"><h4>📖 Report card acknowledgement</h4><div class="hcp-hint" style="margin-bottom:0">Tap once you have looked at the scores below — this lets the school know you received the report.</div>'+opts+body+'</div>';
+  const se = document.getElementById('hcp-ack-exam'); if(se) se.onchange = ()=>{ _hcpAckSel = se.value; hcpRenderAck(ch); };
+  const b = document.getElementById('hcp-ack-btn');
+  if(b) b.onclick = async ()=>{
+    const user = auth.currentUser; if(!user) return; b.disabled = true;
+    try{
+      await update(ref(db, 'reportAcks/'+user.uid+'/'+_hcpAckKey(ch.key, sel.label)), {
+        asm: ch.asm, childName: ch.name, grade: ch.grade, examLabel: sel.label, ackAt: Date.now(),
+        comment: (document.getElementById('hcp-ack-comment').value||'').trim().slice(0,200),
+        parentUid: user.uid, parentName: (currentProfile && currentProfile.name) || user.displayName || '', parentEmail: user.email||''
+      });
+      notify('Thank you — the school has been notified.','success');
+    }catch(e){ b.disabled = false; notify("Couldn't send that — please try again.",'error'); }
+  };
+}
 </script>
 </body>
 </html>
