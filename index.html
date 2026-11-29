@@ -1360,6 +1360,7 @@ td.tp-col-active{background:var(--surface3);}
             <div class="tp-pf-field"><label>National ID number</label><input type="text" id="hcp-gid" autocomplete="off" placeholder=""></div>
           </div></div>
           <div class="tp-card hcp-sec"><h4>🏠 Child &amp; home</h4><div class="hcp-grid">
+            <div class="tp-pf-field"><label>Child’s date of birth</label><input type="date" id="hcp-dob" autocomplete="off"></div>
             <div class="tp-pf-field"><label>Child’s birth certificate number</label><input type="text" id="hcp-bc" autocomplete="off" placeholder=""></div>
             <div class="tp-pf-field"><label>Home / emergency phone</label><input type="tel" id="hcp-home" autocomplete="off" placeholder=""></div>
             <div class="tp-pf-field"><label>Who should the school call first?</label>
@@ -1889,7 +1890,7 @@ function paletteEntries(){
 function paletteSearchExtras(q){
   if(!q) return [];
   const extras = [];
-  allAnnouncements.forEach(a=>{
+  allAnnouncements.filter(a => annVisibleFor(a, activeChildRecord())).forEach(a=>{
     const title = a.title || 'Untitled';
     if(title.toLowerCase().includes(q) || (a.message||'').toLowerCase().includes(q)){
       extras.push({ key:'announcements', icon:'📣', title, sub:'Announcement · '+(a.createdByName||'School') });
@@ -3281,14 +3282,14 @@ function filterAnnouncementsForChild(){
   const list = document.getElementById('an-list');
   const record = activeChildRecord();
   const grade = record ? record['Grade'] : null;
-  const relevant = allAnnouncements.filter(a => a.classGrade === 'All' || !a.classGrade || a.classGrade === grade);
+  const relevant = allAnnouncements.filter(a => annVisibleFor(a, record));
   if(!relevant.length){ list.innerHTML = '<div class="tp-card tp-empty">No announcements yet.</div>'; return; }
   list.innerHTML = relevant.map(a=>{
     const when = a.createdAt ? new Date(a.createdAt).toLocaleString('en-GB') : '';
     return `<div class="tp-card tp-announce-item">
       <div class="tp-announce-top">
         <div class="tp-announce-title">${(a.title||'Untitled').replace(/</g,'&lt;')}</div>
-        <span class="tp-announce-tag">${(a.classGrade||'All').replace(/</g,'&lt;')}</span>
+        <span class="tp-announce-tag">${(a.targetAsm ? 'For your child' : (a.classGrade||'All')).replace(/</g,'&lt;')}</span>
       </div>
       <div class="tp-announce-msg">${(a.message||'').replace(/</g,'&lt;')}</div>
       <div class="tp-announce-meta">${(a.createdByName||'School').replace(/</g,'&lt;')} · ${when}</div>
@@ -3300,7 +3301,7 @@ function renderLatestAnnouncementPreview(){
   const holder = document.getElementById('tp-latest-announce');
   const record = activeChildRecord();
   const grade = record ? record['Grade'] : null;
-  const relevant = allAnnouncements.filter(a => a.classGrade === 'All' || !a.classGrade || a.classGrade === grade);
+  const relevant = allAnnouncements.filter(a => annVisibleFor(a, record));
   if(!relevant.length){ holder.innerHTML = 'Nothing posted yet.'; holder.className = 'tp-empty'; return; }
   holder.className = '';
   holder.innerHTML = relevant.slice(0, 3).map((a, i) => {
@@ -3442,7 +3443,7 @@ function markThreadsSeen(list, fromVal){
 function bellUnreadCount(){
   const inqUnread = latestInquiries.filter(f => { const t = lastAdminReplyTime(f); return t > 0 && t > (f.parentSeenAt||0); }).length;
   const tmUnread = latestTeacherMsgs.filter(f => { const t = lastReplyTimeFrom(f,'teacher'); return t > 0 && t > (f.parentSeenAt||0); }).length;
-  return inqUnread + tmUnread + (typeof hcpUnreadNotices === 'function' ? hcpUnreadNotices() : 0);
+  return inqUnread + tmUnread + (typeof hcpUnreadNotices === 'function' ? hcpUnreadNotices() : 0) + (typeof annUnreadCount === 'function' ? annUnreadCount() : 0);
 }
 function updateBellBadge(){
   const badge = document.getElementById('tp-bell-badge');
@@ -3463,7 +3464,7 @@ function renderBellPanel(){
     ...latestTeacherMsgs.filter(f => { const t = lastReplyTimeFrom(f,'teacher'); return t > 0 && t > (f.parentSeenAt||0); }).map(f => ({ f, when: lastReplyTimeFrom(f,'teacher'), from: 'Teacher', view: 'teachermsg' }))
   ].sort((a,b) => b.when - a.when);
 
-  const recentAnnouncements = allAnnouncements.filter(a => a.classGrade === 'All' || !a.classGrade || a.classGrade === grade).slice(0, 3);
+  const recentAnnouncements = allAnnouncements.filter(a => annVisibleFor(a, record)).slice(0, 3);
   const upcomingEvents = latestCalendarEvents.slice(0, 3);
 
   let html = '';
@@ -3496,7 +3497,7 @@ document.getElementById('tp-bell-btn').addEventListener('click', (e) => {
   if(opening){
     markInquiriesSeen(latestInquiries);
     markThreadsSeen(latestTeacherMsgs, 'teacher');
-    if(typeof hcpMarkNoticesSeen === 'function'){ hcpMarkNoticesSeen(); renderBellPanel(); }
+    if(typeof hcpMarkNoticesSeen === 'function'){ hcpMarkNoticesSeen(); if(typeof annMarkSeen === 'function') annMarkSeen(); renderBellPanel(); }
   }
 });
 document.addEventListener('click', (e) => {
@@ -4290,6 +4291,20 @@ function _hcpNormPhone(v){
 }
 const _hcpPhoneOk = v => /^\+?\d{9,13}$/.test(v);
 const _hcpIdOk = v => /^[A-Za-z0-9\/\-]{4,20}$/.test(v);
+function _hcpAge(dob){
+  const mt = String(dob||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!mt) return null;
+  const y=+mt[1], m=+mt[2], d=+mt[3], dt=new Date(y,m-1,d);
+  if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d) return null;
+  const t=new Date(); let yrs=t.getFullYear()-y, mon=t.getMonth()-(m-1);
+  if(t.getDate()<d) mon--;
+  if(mon<0){ yrs--; mon+=12; }
+  return yrs<0 ? null : { y:yrs, m:mon };
+}
+function _hcpDobText(dob){
+  const a=_hcpAge(dob); if(!a) return '';
+  const p=dob.split('-').map(Number);
+  return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+' · '+a.y+' years'+(a.m?' '+a.m+' months':'');
+}
 function _hcpChild(){
   const rec = activeChildRecord(); if(!rec) return null;
   const asm = String(rec['Assessment No']||'').trim();
@@ -4330,7 +4345,7 @@ function hcpRender(fromListener){
   document.getElementById('hcp-child-card').innerHTML =
     makePhotoAvatar(ch.name, ch.grade, 'hcp-av') +
     '<div style="flex:1;min-width:180px"><div style="font-weight:800;color:var(--text);font-size:1rem">'+escapeHtml(ch.name)+'</div>'+
-    '<div style="font-size:.75rem;color:var(--text3);margin:2px 0 6px">'+escapeHtml(ch.grade)+' · Assessment No '+escapeHtml(ch.asm)+'</div>'+pill+
+    '<div style="font-size:.75rem;color:var(--text3);margin:2px 0 6px">'+escapeHtml(ch.grade)+' · Assessment No '+escapeHtml(ch.asm)+(function(){ const a=_hcpAge((_hcpView[ch.key]||{}).dob||(sub&&sub.data&&sub.data.dob)); return a?' · Age '+a.y+' years':''; })()+'</div>'+pill+
     '<div style="font-size:.75rem;color:var(--text2);margin-top:6px">'+escapeHtml(note)+'</div></div>';
   // Only (re)fill the form when the child changes or on first load — never wipe what the parent is typing.
   if(_hcpFormChild !== ch.key){ _hcpFormChild = ch.key; _hcpShowForm = false; hcpFillForm(sub && sub.data, sub); }
@@ -4353,7 +4368,7 @@ function hcpRenderOnFile(ch, mir, st){
   const row = (lab,val)=> val ? '<div class="hcp-kv"><span>'+lab+'</span><b>'+escapeHtml(val)+'</b></div>' : '';
   const person = (lab,p)=> (p && (p.name||p.phone||p.id)) ? row(lab, [p.name,p.phone,p.id?('ID '+p.id):''].filter(Boolean).join(' · ')) : '';
   const pk = mir.pickup || [];
-  const rows = person('👨 Father',mir.father)+person('👩 Mother',mir.mother)+person('🧑 Guardian',mir.guardian)+row('🏠 Home phone',mir.home)+row('Birth cert',mir.bc)+row('📞 Call first',mir.primary)+
+  const rows = person('👨 Father',mir.father)+person('👩 Mother',mir.mother)+person('🧑 Guardian',mir.guardian)+row('🏠 Home phone',mir.home)+row('🎂 Date of birth',_hcpDobText(mir.dob))+row('Birth cert',mir.bc)+row('📞 Call first',mir.primary)+
     (pk.length ? row('🚸 May collect child', pk.map(x=>x.name+' ('+x.rel+')').join(', ')) : '');
   const pending = st==='pending';
   box.innerHTML = '<div class="tp-card hcp-sec"><h4>What the school has on file '+(mir.verified?'<span class="hcp-status approved" style="margin-left:6px">✅ Verified</span>':'')+'</h4>'+
@@ -4397,7 +4412,8 @@ function hcpRenderBanner(ch){
 
 function hcpFillForm(d, sub){
   d = d || {};
-  ['fn','fp','fid','mn','mp','mid','gn','gp','gid','bc','home','note'].forEach(k=>{ const el=document.getElementById('hcp-'+k); if(el) el.value = d[k]||''; });
+  ['fn','fp','fid','mn','mp','mid','gn','gp','gid','bc','dob','home','note'].forEach(k=>{ const el=document.getElementById('hcp-'+k); if(el) el.value = d[k]||''; });
+  { const de=document.getElementById('hcp-dob'); if(de) de.max = new Date().toLocaleDateString('en-CA'); }
   document.getElementById('hcp-primary').value = d.primary || '';
   document.getElementById('hcp-me').value = (sub && sub.submittedAs) || 'Mother';
   _hcpPk = Object.values(d.pickup||{}).map(p=>({name:p.name||'',rel:p.rel||'',phone:p.phone||'',nid:p.nid||''}));
@@ -4432,7 +4448,8 @@ document.getElementById('hcp-submit').addEventListener('click', async ()=>{
   const ch = _hcpChild(); if(!ch || !ch.asm) return fail('Link your child first.');
   const v = id => document.getElementById('hcp-'+id).value.trim();
   const data = { fn:v('fn'), fp:_hcpNormPhone(v('fp')), fid:v('fid'), mn:v('mn'), mp:_hcpNormPhone(v('mp')), mid:v('mid'),
-                 gn:v('gn'), gp:_hcpNormPhone(v('gp')), gid:v('gid'), bc:v('bc'), home:_hcpNormPhone(v('home')), primary:v('primary'), note:v('note') };
+                 gn:v('gn'), gp:_hcpNormPhone(v('gp')), gid:v('gid'), bc:v('bc'), dob:v('dob'), home:_hcpNormPhone(v('home')), primary:v('primary'), note:v('note') };
+  if(data.dob){ const a=_hcpAge(data.dob); if(!a || a.y>25) return fail('Please check the child’s date of birth.'); }
   for(const k of ['fp','mp','gp','home']) if(data[k] && !_hcpPhoneOk(data[k])) return fail('Please check the phone number you entered ('+({fp:'Father',mp:'Mother',gp:'Guardian',home:'Home'})[k]+').');
   for(const k of ['fid','mid','gid','bc']) if(data[k] && !_hcpIdOk(data[k])) return fail('Please check the '+({fid:'Father’s ID',mid:'Mother’s ID',gid:'Guardian’s ID',bc:'birth certificate'})[k]+' number — use letters, numbers, - or / only (4–20 characters).');
   const _mir = _hcpView[ch.key], _onFile = !!(_mir && !_mir.empty);
@@ -4542,6 +4559,32 @@ function hcpRenderAck(ch){
     }catch(e){ b.disabled = false; notify("Couldn't send that — please try again.",'error'); }
   };
 }
+
+/* ── announcements: class match + optional per-child targeting (set by the school's Home Contacts reminders) ── */
+const _annShortGrade = g => { const m = String(g||'').match(/Grade\s*\d+/i); return (m ? m[0] : String(g||'')).replace(/\s+/g,' ').trim().toLowerCase(); };
+function annVisibleFor(a, record){
+  const cg = a.classGrade;
+  if(cg && cg !== 'All'){
+    if(!record) return false;
+    if(_annShortGrade(cg) !== _annShortGrade(record['Grade'])) return false;
+  }
+  if(Array.isArray(a.targetAsm) && a.targetAsm.length){
+    const asm = record ? String(record['Assessment No']||'').trim() : '';
+    if(!asm || !a.targetAsm.some(x => String(x).trim() === asm)) return false;
+  }
+  return true;
+}
+function _annSeenKey(){ const u = auth.currentUser; return 'hcpAnnSeen_'+(u ? u.uid : ''); }
+function annUnreadCount(){
+  try{
+    let seen = localStorage.getItem(_annSeenKey());
+    if(seen === null){ localStorage.setItem(_annSeenKey(), String(Date.now())); return 0; }   // first visit: only count what arrives from now on
+    const record = activeChildRecord();
+    return allAnnouncements.filter(a => annVisibleFor(a, record) && (+a.createdAt||0) > +seen).length;
+  }catch(e){ return 0; }
+}
+function annMarkSeen(){ try{ localStorage.setItem(_annSeenKey(), String(Date.now())); }catch(e){} }
+document.querySelector('.tp-nav-item[data-view="announcements"]').addEventListener('click', ()=>{ annMarkSeen(); if(typeof renderBellPanel==='function') renderBellPanel(); });
 </script>
 </body>
 </html>
