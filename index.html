@@ -1354,6 +1354,27 @@ td.tp-col-active{background:var(--surface3);}
                 </div>
               </div>
 
+              <h3 class="adm-section">EMERGENCY CONTACT (OPTIONAL)</h3>
+              <div class="adm-note">
+                <span>Provide another person the school may contact in an emergency, if different from the parent/guardian above.</span>
+              </div>
+              <div class="adm-field-row">
+                <div class="adm-field">
+                  <label>Emergency Contact Name:</label>
+                  <input type="text" id="adm-emergencyContactName">
+                </div>
+                <div class="adm-field">
+                  <label>Relationship to Child:</label>
+                  <input type="text" id="adm-emergencyContactRelationship">
+                </div>
+              </div>
+              <div class="adm-field-row">
+                <div class="adm-field">
+                  <label>Emergency Contact Phone:</label>
+                  <input type="tel" id="adm-emergencyContactPhone">
+                </div>
+              </div>
+
               <div class="adm-field-row">
                 <div class="adm-field wide">
                   <label>Additional Notes:</label>
@@ -4499,6 +4520,9 @@ document.getElementById('adm-submit-btn')?.addEventListener('click', async () =>
   const phone = document.getElementById('adm-phone').value.trim();
   const email = document.getElementById('adm-email').value.trim();
   const address = document.getElementById('adm-address').value.trim();
+  const emergencyContactName = document.getElementById('adm-emergencyContactName').value.trim();
+  const emergencyContactRelationship = document.getElementById('adm-emergencyContactRelationship').value.trim();
+  const emergencyContactPhone = document.getElementById('adm-emergencyContactPhone').value.trim();
   const notes = document.getElementById('adm-notes').value.trim();
   const declared = document.getElementById('adm-declare').checked;
 
@@ -4525,7 +4549,8 @@ document.getElementById('adm-submit-btn')?.addEventListener('click', async () =>
         childName, assessmentNo, uli, dob, gender, gradeApplyingFor, prevSchool,
         guardianName, relationship, phone,
         email: email || user.email || '',
-        address, notes,
+        address, emergencyContactName, emergencyContactRelationship,
+        emergencyContactPhone, notes,
         parentUid: user.uid,
         parentEmail: user.email || '',
         status: 'pending',
@@ -5001,7 +5026,7 @@ onAuthStateChanged(auth, async (user)=>{
    Written to RTDB  contactSubmissions/{parentUid}/{assessmentKey}  (a parent can only
    read/write their own subtree); the school's Results Portal "Home Contacts" page
    shows an inbox where the class teacher approves → data is copied into the school's
-   private studentContacts record and the learner is marked verified.
+   private enrollment profile and the learner is marked verified.
 ══════════════════════════════════════════ */
 let _hcpSubs = {};            // asmKey -> submission (this parent's own)
 let unsubHcp = null;
