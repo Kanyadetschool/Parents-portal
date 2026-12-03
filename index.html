@@ -208,7 +208,6 @@ button,input,select,textarea{font-family:inherit;}
 .em-head h2{font-size:1.3rem;font-weight:900;letter-spacing:-.01em;color:var(--text)}
 .em-head p{font-size:.8rem;color:var(--text2);font-weight:500;margin-top:.25rem}
 .em-sheet .tp-field input,.em-sheet .tp-field select{font-size:16px}
-.tp-field-icon .em-eye~*{}
 .tp-field-icon.has-eye input{padding-right:2.7rem !important}
 .em-eye{position:absolute;right:.35rem;top:.35rem;width:34px;height:34px;border:none;background:none;border-radius:10px;color:var(--text3);display:grid;place-items:center;cursor:pointer;z-index:2}
 .em-eye:hover{color:var(--text);background:var(--surface3)}
@@ -582,6 +581,9 @@ td.tp-col-active{background:var(--surface3);}
 .tp-pf-field label{font-size:.68rem;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;}
 .tp-pf-field input{width:100%;margin-top:5px;padding:.65rem .8rem;border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:.82rem;outline:none;}
 .tp-pf-field input:focus{border-color:var(--blue-lt);}
+.tp-pf-field.enr-flag input,.tp-pf-field.enr-flag select{border-color:#e74c3c;background:rgba(231,76,60,.07);}
+.tp-pf-field.enr-flag label{color:#c0392b;}
+.enr-flag-note{margin-top:4px;font-size:.7rem;font-weight:700;color:#c0392b;}
 .tp-pf-field input:disabled{opacity:.65;}
 
 /* Toast */
@@ -5446,11 +5448,27 @@ function enrRender(){
     _enrReqUnsub = onValue(ref(db, 'enrollmentRequests/'+ch.key), (s)=>{ _enrReq = s.exists() ? s.val() : null; enrRenderStatus(); }, ()=>{ _enrReq = null; enrRenderStatus(); });
     _enrUnsub = onValue(ref(db, 'enrollmentSubmissions/'+u.uid+'/'+ch.key), (snap)=>{
       _enrSub = snap.exists() ? snap.val() : null;
-      if(!_enrDirty) enrFill(_enrSub);
+      if(!_enrDirty) enrFill(_enrSub && _enrSub.data);
       enrRenderStatus();
     }, ()=>{ _enrSub = null; enrRenderStatus(); });
   }
   enrRenderStatus();
+}
+let _enrScrolledFor = null;
+function enrMarkFields(st){
+  const flagged = (st === 'rejected' && _enrSub && _enrSub.returnFields) ? String(_enrSub.returnFields).split(',').filter(Boolean) : [];
+  let first = null;
+  ENR_FIELDS.forEach(k=>{
+    const el = document.getElementById('enr-'+k), wrap = el && el.closest('.tp-pf-field'); if(!wrap) return;
+    const on = flagged.indexOf(k) !== -1;
+    wrap.classList.toggle('enr-flag', on);
+    let note = wrap.querySelector('.enr-flag-note');
+    if(on && !note){ note = document.createElement('div'); note.className = 'enr-flag-note'; note.textContent = '⚠ The school asked you to correct this'; wrap.appendChild(note); }
+    if(!on && note) note.remove();
+    if(on && !first) first = wrap;
+  });
+  const stamp = _enrSub && _enrSub.reviewedAt;
+  if(first && stamp && _enrScrolledFor !== stamp){ _enrScrolledFor = stamp; first.scrollIntoView({block:'center',behavior:'smooth'}); }
 }
 function enrRenderStatus(){
   const box = document.getElementById('enr-status'), form = document.getElementById('enr-formwrap'); if(!box) return;
@@ -5464,6 +5482,7 @@ function enrRenderStatus(){
   const rq = (_enrReq && _enrReq.status === 'open' && st !== 'approved') ? '<div class="tp-card hcp-sec" style="font-size:.82rem"><b>📣 The school has asked for these details.</b>'+(_enrReq.message ? '<div style="margin-top:4px">'+escapeHtml(_enrReq.message)+'</div>' : '')+(_enrReq.dueDate ? '<div style="margin-top:4px;color:var(--text3)">Please reply by '+escapeHtml(_enrReq.dueDate)+'</div>' : '')+'</div>' : '';
   box.innerHTML = rq + (msg ? '<div class="tp-card hcp-sec" style="font-size:.82rem;font-weight:600">'+escapeHtml(msg)+'</div>' : '');
   form.style.display = st === 'approved' ? 'none' : '';
+  enrMarkFields(st);
 }
 document.getElementById('view-enrollment').addEventListener('input', ()=>{ _enrDirty = true; });
 document.querySelector('.tp-nav-item[data-view="enrollment"]').addEventListener('click', enrRender);
@@ -5483,7 +5502,7 @@ document.getElementById('enr-submit').addEventListener('click', async ()=>{
     parentName: ((currentProfile && currentProfile.name) || user.displayName || '').slice(0,254),
     submittedAs: ((currentProfile && currentProfile.relationship) || 'Parent').slice(0,60),
     status: 'pending', submittedAt: Date.now(),
-    reviewedAt: null, reviewedBy: null, rejectReason: null, appliedFields: null,
+    reviewedAt: null, reviewedBy: null, rejectReason: null, appliedFields: null, returnFields: null,
     data
   };
   const btn = document.getElementById('enr-submit'); btn.disabled = true; const label = btn.innerHTML; btn.innerHTML = 'Sending…';

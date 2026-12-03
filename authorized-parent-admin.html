@@ -850,7 +850,7 @@
       getFirestore, collection, getDocs, addDoc, setDoc, updateDoc, deleteDoc, doc, getDoc, query, where
     } from 'https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js';
     import {
-      getDatabase, ref, get
+      getDatabase, ref, get, update as rtdbUpdate
     } from 'https://www.gstatic.com/firebasejs/10.4.0/firebase-database.js';
 
     // Single project for everything this tool manages: the 'teachers'
@@ -1462,6 +1462,30 @@
       return { checked: true, found: true, matches, nameOk, gradeOk };
     }
 
+    /* Mirror Firestore approvals into RTDB approvedParents/{uid}. The RTDB rules for
+       enrollmentSubmissions / contactSubmissions require this flag; the portal only
+       ever wrote Firestore authorizedParents/{email}, so approved parents were denied. */
+    let _lastApprovalSig = '';
+    async function syncParentApprovals(list){
+      try{
+        const decided = list.filter(p => ['approved','rejected'].includes(p.status) && p.email);
+        const sig = decided.map(p => p.email.toLowerCase() + ':' + p.status).sort().join('|');
+        if(!decided.length || sig === _lastApprovalSig) return;
+        const snap = await getDocs(collection(fst, 'parents'));
+        const uidByEmail = {};
+        snap.forEach(d => { const e = String(d.data().email || '').toLowerCase(); if(e) uidByEmail[e] = d.id; });
+        const updates = {};
+        decided.forEach(p => {
+          const uid = uidByEmail[p.email.toLowerCase()];
+          if(uid) updates['approvedParents/' + uid] = p.status === 'approved' ? true : null;
+        });
+        if(Object.keys(updates).length) await rtdbUpdate(ref(rtdb), updates);
+        _lastApprovalSig = sig;
+      }catch(e){
+        console.error('approvedParents sync failed', e);
+        toast('Approved, but enrollment access could not be synced: ' + (e.code || e.message), 'err');
+      }
+    }
     async function loadAuthorizedParents(){
       const snap = await getDocs(collection(fst, 'authorizedParents'));
       const list = [];
@@ -1509,6 +1533,7 @@
         await loadAuthorizedParents(); // refresh from server to reflect the auto-rejects
         return;
       }
+      syncParentApprovals(list);
       renderAuthorizedParents();
       updateOverview();
       renderNotifications();
