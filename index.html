@@ -1062,6 +1062,7 @@ td.tp-col-active{background:var(--surface3);}
       <div class="tp-nav-item" data-view="gradebook"><span class="tp-nav-icon">📊</span> Grades</div>
       <div class="tp-nav-item" data-view="students"><span class="tp-nav-icon">🗓️</span> Attendance</div>
         <div class="tp-nav-item" data-view="homecontacts"><span class="tp-nav-icon">📞</span> Home Contacts <span class="tp-nav-badge" id="nav-hcp-badge" style="display:none;background:var(--orange)">!</span></div>
+        <div class="tp-nav-item" data-view="enrollment"><span class="tp-nav-icon">🎓</span> Enrollment</div>
       <div class="tp-nav-label">Admissions</div>
       <div class="tp-nav-item" data-view="admission"><span class="tp-nav-icon">📝</span> Request Admission</div>
       <div class="tp-nav-label">School</div>
@@ -1100,6 +1101,7 @@ td.tp-col-active{background:var(--surface3);}
         </div>
       </div>
       <div class="tp-topbar-right">
+        <button class="tp-icon-btn" id="tp-sound-btn" title="Notification sound on/off" type="button">🔊</button>
         <div class="tp-bell-wrap" id="tp-bell-wrap">
           <button class="tp-icon-btn" id="tp-bell-btn" title="Notifications">🔔<span class="tp-bell-badge" id="tp-bell-badge" style="display:none;">0</span></button>
           <div class="tp-bell-panel" id="tp-bell-panel"></div>
@@ -1490,6 +1492,33 @@ td.tp-col-active{background:var(--surface3);}
           <div class="tp-err" id="hcp-err"></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px"><button class="tp-btn tp-btn-primary" id="hcp-submit" type="button">📨 Send to school</button></div>
           </div><!-- /hcp-formwrap -->
+        </div>
+      </div>
+
+      <div class="tp-view" id="view-enrollment">
+        <div class="tp-section-hdr"><div><h3>Enrollment</h3><p>Send your child's enrollment details to the school. The class teacher and admin review them before they are saved.</p></div></div>
+        <div class="tp-card tp-empty" id="enr-nochild" style="display:none">Link your child on the Profile page first, then come back here.</div>
+        <div id="enr-main" style="display:none">
+          <div class="tp-card hcp-child" id="enr-child-card"></div>
+          <div id="enr-status"></div>
+          <div id="enr-formwrap">
+          <div class="tp-card hcp-sec" style="font-size:.78rem;color:var(--text2)">Parent / guardian names, phone numbers, ID numbers, date of birth, birth certificate and pick-up people are sent under <a href="#" onclick="showView('homecontacts');return false;" style="font-weight:700">Home Contacts</a>, so the school never receives two different versions.</div>
+          <div class="tp-card hcp-sec"><h4>🎓 Enrollment details</h4><div class="hcp-grid">
+            <div class="tp-pf-field"><label>Child’s official name</label><input type="text" id="enr-officialName" readonly autocomplete="off" placeholder="as on birth certificate"></div>
+            <div class="tp-pf-field"><label>Preferred / nickname</label><input type="text" id="enr-preferredName" autocomplete="off" placeholder=""></div>
+            <div class="tp-pf-field"><label>Nationality</label><input type="text" id="enr-nationality" autocomplete="off" placeholder="e.g. Kenyan"></div>
+            <div class="tp-pf-field"><label>Home language</label><input type="text" id="enr-homeLanguage" autocomplete="off" placeholder=""></div>
+            <div class="tp-pf-field"><label>Previous school</label><input type="text" id="enr-previousSchool" autocomplete="off" placeholder=""></div>
+            <div class="tp-pf-field"><label>Last grade completed</label><input type="text" id="enr-lastGradeCompleted" autocomplete="off" placeholder=""></div>
+            <div class="tp-pf-field"><label>Gender</label><select id="enr-gender"><option value="">Select</option><option>Male</option><option>Female</option></select></div>
+            <div class="tp-pf-field full"><label>Home address</label><input type="text" id="enr-homeAddress" autocomplete="off" maxlength="300"></div>
+          </div></div>
+          <div class="tp-card hcp-sec">
+            <label style="display:flex;gap:10px;align-items:flex-start;font-size:.78rem;color:var(--text2);line-height:1.5"><input type="checkbox" id="enr-declare" style="margin-top:3px"> I confirm that these details are correct to the best of my knowledge.</label>
+          </div>
+          <div class="tp-err" id="enr-err"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px"><button class="tp-btn tp-btn-primary" id="enr-submit" type="button">📨 Send to school</button></div>
+          </div>
         </div>
       </div>
 
@@ -1961,6 +1990,7 @@ const viewTitles = {
   students: ['Attendance', "Your child's attendance record"],
   admission: ['Request Admission', 'Apply to enroll a new child'],
   homecontacts: ['Home Contacts', 'Keep your contact details up to date'],
+  enrollment: ['Enrollment', 'Send enrollment details to the school'],
   calendar: ['School Calendar', 'Term dates, exams & school events'],
   announcements: ['Announcements', 'Updates from the school'],
   teachermsg: ['Message a Teacher', "Reach your child's class teacher directly"],
@@ -3405,6 +3435,7 @@ function startAnnouncementsListener(){
     snap.forEach(d=> allAnnouncements.push({ id:d.id, ...d.data() }));
     filterAnnouncementsForChild();
     renderLatestAnnouncementPreview();
+    try{ alertNewAnnouncements(); }catch(e){}
   }, (err)=>{
     document.getElementById('an-list').innerHTML = '<div class="tp-card tp-empty">Could not load announcements.</div>';
   });
@@ -3518,6 +3549,7 @@ function startInquiriesListener(){
       .filter(f => f.type === 'parent_inquiry' && f.userId === user.uid)
       .sort((a,b) => (b.timestamp||0) - (a.timestamp||0));
     latestInquiries = mine;
+    try{ alertNewReplies(mine,'admin','inq','inquiries','💬 Reply from the school'); }catch(e){}
     renderInquiries(mine);
     updateInquiryBadge(mine);
     renderBellPanel();
@@ -3796,6 +3828,7 @@ function startTeacherMessagesListener(){
       .filter(f => f.type === 'parent_teacher_message' && f.userId === user.uid)
       .sort((a,b) => (b.timestamp||0) - (a.timestamp||0));
     latestTeacherMsgs = mine;
+    try{ alertNewReplies(mine,'teacher','tm','teachermsg','💬 Reply from a teacher'); }catch(e){}
     renderTeacherMessages(mine);
     renderBellPanel();
   }, () => {
@@ -5070,6 +5103,7 @@ function startHcpListener(){
   const user = auth.currentUser; if(!user) return;
   unsubHcp = onValue(ref(db, 'contactSubmissions/'+user.uid), (snap)=>{
     _hcpSubs = snap.exists() ? snap.val() : {};
+    try{ alertDecisions(_hcpSubs,'hcp','homecontacts','Home Contacts'); }catch(e){}
     hcpRender(true);
   }, ()=>{ _hcpSubs = {}; hcpRender(true); });
   // Masked copy of what the school has on file (written by the school's Results Portal)
@@ -5140,7 +5174,7 @@ function hcpRenderOnFile(ch, mir, st){
         status:'pending', submittedAt: Date.now(), confirmOnly:true, reviewedAt:null, reviewedBy:null, rejectReason:null, data:null
       });
       notify('You confirmed the details on file. The school will mark them verified.', 'success');
-    }catch(e){ btn.disabled = false; notify("Couldn't send that — please try again.",'error'); }
+    }catch(e){ btn.disabled = false; notify(/PERMISSION_DENIED|permission/i.test((e&&(e.code||e.message))||'') ? 'Your parent account must be approved by the school before you can send details.' : "Couldn't send that — please try again.",'error'); }
   };
 }
 let _hcpDirty = false;
@@ -5231,7 +5265,7 @@ document.getElementById('hcp-submit').addEventListener('click', async ()=>{
     _hcpDirty = false; _hcpShowForm = false;
     notify('Thank you. The class teacher will review your details and they will show as verified once approved.', 'success');
   }catch(err){
-    fail("Couldn't send that — please check your connection and try again.");
+    fail(/PERMISSION_DENIED|permission/i.test((err&&(err.code||err.message))||'') ? 'Your parent account must be approved by the school before you can send details.' : "Couldn't send that — please check your connection and try again.");
   }finally{ btn.disabled = false; btn.innerHTML = label; }
 });
 
@@ -5258,6 +5292,210 @@ document.getElementById('tp-bell-panel').addEventListener('click', (e)=>{
   if(it){ showView(it.dataset.bellView); document.getElementById('tp-bell-panel').classList.remove('show'); }
 });
 document.querySelector('.tp-nav-item[data-view="homecontacts"]').addEventListener('click', ()=>{ hcpMarkNoticesSeen(); if(typeof renderBellPanel==='function') renderBellPanel(); });
+/* ══════════════════════════════════════════
+   NOTIFICATION SOUND + POP-UP
+   One place for every "something new from the school" alert: plays a short
+   chime and shows a pop-up with a View button. Each alert fires once per
+   device (remembered in localStorage), alerts that arrive together are
+   merged into one pop-up, and the very first visit stays silent so old
+   history never floods the parent. The 🔊 button next to the bell mutes it.
+══════════════════════════════════════════ */
+(function(){
+  const st = document.createElement('style');
+  st.textContent = '#tp-alert-pop{position:fixed;top:14px;right:14px;z-index:99999;display:none;max-width:min(380px,calc(100vw - 28px));background:var(--surface,#fff);color:var(--text,#111);border:1.5px solid var(--border,#ddd);border-left:5px solid var(--blue-lt,#2563eb);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:14px 16px;font-size:.84rem;animation:tpAlertIn .25s ease}'
+    + '#tp-alert-pop.on{display:block}#tp-alert-pop b{display:block;font-size:.9rem;margin-bottom:3px;padding-right:22px}'
+    + '#tp-alert-pop .tp-al-x{position:absolute;top:6px;right:8px;background:none;border:0;font-size:1rem;cursor:pointer;color:var(--text3,#888)}'
+    + '#tp-alert-pop .tp-al-body{color:var(--text2,#444);line-height:1.45;word-break:break-word}'
+    + '#tp-alert-pop .tp-al-go{margin-top:10px}@keyframes tpAlertIn{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}';
+  document.head.appendChild(st);
+  const pop = document.createElement('div');
+  pop.id = 'tp-alert-pop'; pop.setAttribute('role','alert'); pop.setAttribute('aria-live','assertive');
+  document.body.appendChild(pop);
+  window.__tpPop = pop;
+})();
+const _lsGet = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } };
+const _lsSet = (k,v) => { try{ localStorage.setItem(k,v); }catch(e){} };
+let _alSoundOn = _lsGet('tpAlertSound') !== 'off', _alCtx = null, _alQueue = [], _alTimer = null, _alHide = null, _alSilentUntil = 0, _alSeenUid = '', _alSeen = new Set();
+function _alUnlock(){
+  try{ _alCtx = _alCtx || new (window.AudioContext || window.webkitAudioContext)(); if(_alCtx.state === 'suspended') _alCtx.resume(); }catch(e){}
+}
+['pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, _alUnlock, { passive:true }));
+function playNotifySound(){
+  if(!_alSoundOn || !_alCtx) return;
+  try{
+    const t0 = _alCtx.currentTime;
+    [[880,0],[1318,0.16]].forEach(([f,d])=>{
+      const o = _alCtx.createOscillator(), g = _alCtx.createGain();
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(_alCtx.destination);
+      g.gain.setValueAtTime(0.0001, t0+d); g.gain.exponentialRampToValueAtTime(0.25, t0+d+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0+d+0.32);
+      o.start(t0+d); o.stop(t0+d+0.34);
+    });
+  }catch(e){}
+  try{ if(navigator.vibrate) navigator.vibrate(120); }catch(e){}
+}
+function _alLoad(){
+  const u = auth.currentUser; const uid = u ? u.uid : '';
+  if(_alSeenUid === uid) return;
+  _alSeenUid = uid; _alSeen = new Set();
+  try{ _alSeen = new Set(JSON.parse(_lsGet('tpAlertSeen_'+uid) || '[]')); }catch(e){}
+  if(_lsGet('tpAlertInit_'+uid) === null){ _lsSet('tpAlertInit_'+uid, String(Date.now())); _alSilentUntil = Date.now() + 8000; }
+  else _alSilentUntil = 0;
+}
+function _alSave(){ _lsSet('tpAlertSeen_'+_alSeenUid, JSON.stringify([..._alSeen].slice(-300))); }
+function parentAlert(a){
+  if(!a || !a.id || !auth.currentUser) return;
+  _alLoad();
+  if(_alSeen.has(a.id)) return;
+  _alSeen.add(a.id); _alSave();
+  if(Date.now() < _alSilentUntil) return;      // first-ever visit: record history silently
+  _alQueue.push(a);
+  clearTimeout(_alTimer); _alTimer = setTimeout(_alFlush, 700);
+}
+function _alFlush(){
+  const q = _alQueue.splice(0); if(!q.length) return;
+  const pop = window.__tpPop; if(!pop) return;
+  const one = q.length === 1 ? q[0] : null;
+  const title = one ? one.title : '🔔 You have ' + q.length + ' new notifications';
+  const body = one ? String(one.body||'').slice(0,140) : q.slice(0,3).map(x=>x.title).join(' · ');
+  const view = q[0].view;
+  pop.innerHTML = '<button type="button" class="tp-al-x" aria-label="Dismiss">✕</button><b>'+escapeHtml(title)+'</b>'
+    + (body ? '<div class="tp-al-body">'+escapeHtml(body)+'</div>' : '')
+    + (view ? '<button type="button" class="tp-btn tp-btn-primary tp-al-go">View</button>' : '');
+  pop.classList.add('on');
+  pop.querySelector('.tp-al-x').onclick = () => pop.classList.remove('on');
+  const go = pop.querySelector('.tp-al-go'); if(go) go.onclick = () => { pop.classList.remove('on'); try{ showView(view); }catch(e){} };
+  clearTimeout(_alHide); _alHide = setTimeout(()=>pop.classList.remove('on'), 10000);
+  playNotifySound();
+}
+function alertNewAnnouncements(){
+  const rec = activeChildRecord();
+  (allAnnouncements||[]).filter(a => annVisibleFor(a, rec)).slice(0,5).forEach(a =>
+    parentAlert({ id:'ann:'+a.id, title:'📣 '+(a.title||'New announcement'), body:a.message, view:'announcements' }));
+}
+function alertNewReplies(list, fromVal, prefix, view, title){
+  (list||[]).forEach(f => {
+    const rs = f.replies ? Object.values(f.replies).filter(r => r.from === fromVal) : [];
+    if(!rs.length) return;
+    const last = rs.reduce((m,r) => (r.timestamp||0) > (m.timestamp||0) ? r : m, rs[0]);
+    if((last.timestamp||0) > (f.parentSeenAt||0))
+      parentAlert({ id:prefix+':'+f.key+':'+(last.timestamp||0), title, body:last.message || last.text || last.body || '', view });
+  });
+}
+function alertDecisions(subs, prefix, view, label){
+  Object.entries(subs||{}).forEach(([k,s]) => {
+    if(!s || typeof s !== 'object' || !s.reviewedAt) return;
+    const stt = String(s.status||'').toLowerCase();
+    if(stt !== 'approved' && stt !== 'rejected') return;
+    parentAlert({ id:prefix+':'+k+':'+s.reviewedAt,
+      title: stt === 'approved' ? '✅ '+label+' approved' : '✖ '+label+' needs a correction',
+      body: (s.childName||'') + (stt === 'rejected' && s.rejectReason ? ' — '+s.rejectReason : ''), view });
+  });
+}
+/* Enrollment: school request + school decision, watched in the background for the active child */
+let _alWatchKey = null, _alWatchUnsubs = [];
+function _alWatchChild(){
+  const ch = _hcpChild(), u = auth.currentUser;
+  const key = (ch && u) ? u.uid+'|'+ch.key : null;
+  if(key === _alWatchKey) return;
+  _alWatchUnsubs.forEach(f => { try{ f(); }catch(e){} }); _alWatchUnsubs = []; _alWatchKey = key;
+  if(!key) return;
+  _alWatchUnsubs.push(onValue(ref(db, 'enrollmentRequests/'+ch.key), s => {
+    const r = s.exists() ? s.val() : null;
+    if(r && r.status === 'open')
+      parentAlert({ id:'enrreq:'+ch.key+':'+(r.id||r.requestedAt||0), title:'📣 The school needs enrollment details', body: (r.message || 'Please open Enrollment and send the details for '+ch.name+'.'), view:'enrollment' });
+  }, ()=>{}));
+  _alWatchUnsubs.push(onValue(ref(db, 'enrollmentSubmissions/'+u.uid+'/'+ch.key), s => {
+    if(s.exists()) alertDecisions({ [ch.key]: s.val() }, 'enr', 'enrollment', 'Enrollment');
+  }, ()=>{}));
+}
+setInterval(()=>{ try{ if(auth.currentUser) _alWatchChild(); else if(_alWatchKey){ _alWatchChild(); } }catch(e){} }, 3000);
+(function(){
+  const btn = document.getElementById('tp-sound-btn'); if(!btn) return;
+  const paint = () => { btn.textContent = _alSoundOn ? '🔊' : '🔇'; btn.title = _alSoundOn ? 'Notification sound: on' : 'Notification sound: off'; };
+  paint();
+  btn.addEventListener('click', () => { _alUnlock(); _alSoundOn = !_alSoundOn; _lsSet('tpAlertSound', _alSoundOn ? 'on' : 'off'); paint(); if(_alSoundOn) playNotifySound(); });
+})();
+
+/* ══════════════════════════════════════════
+   ENROLLMENT — parent sends enrollment details for a linked child.
+   RTDB  enrollmentSubmissions/{parentUid}/{assessmentKey}  (status is always
+   'pending' from here; the school reviews it). Needs an approved parent
+   account (approvedParents/{uid}). Locked once the school approves it.
+══════════════════════════════════════════ */
+const ENR_FIELDS = ["officialName", "preferredName", "nationality", "homeLanguage", "previousSchool", "lastGradeCompleted", "gender", "homeAddress"];
+let _enrKey = null, _enrUnsub = null, _enrSub = null, _enrDirty = false, _enrReq = null, _enrReqUnsub = null;
+function enrFill(d){
+  d = d || {};
+  ENR_FIELDS.forEach(k=>{ const el=document.getElementById('enr-'+k); if(el) el.value = d[k]||''; });
+  const ch = _hcpChild(), u = auth.currentUser;
+  if(ch) document.getElementById('enr-officialName').value = ch.name || d.officialName || '';
+  document.getElementById('enr-declare').checked = false;
+  _enrDirty = false;
+}
+function enrRender(){
+  const main = document.getElementById('enr-main'); if(!main) return;
+  const ch = _hcpChild(), u = auth.currentUser;
+  document.getElementById('enr-nochild').style.display = ch ? 'none' : '';
+  main.style.display = ch ? '' : 'none';
+  if(!ch || !u){ if(_enrUnsub){ _enrUnsub(); _enrUnsub = null; _enrKey = null; } return; }
+  document.getElementById('enr-child-card').innerHTML = '<div style="font-weight:800">'+escapeHtml(ch.name)+'</div><div style="font-size:.75rem;color:var(--text3)">'+escapeHtml(ch.grade)+' · Assessment No '+escapeHtml(ch.asm)+'</div>';
+  if(_enrKey !== ch.key){
+    if(_enrUnsub){ _enrUnsub(); _enrUnsub = null; }
+    _enrKey = ch.key; _enrSub = null; _enrReq = null; enrFill(null);
+    if(_enrReqUnsub){ _enrReqUnsub(); _enrReqUnsub = null; }
+    _enrReqUnsub = onValue(ref(db, 'enrollmentRequests/'+ch.key), (s)=>{ _enrReq = s.exists() ? s.val() : null; enrRenderStatus(); }, ()=>{ _enrReq = null; enrRenderStatus(); });
+    _enrUnsub = onValue(ref(db, 'enrollmentSubmissions/'+u.uid+'/'+ch.key), (snap)=>{
+      _enrSub = snap.exists() ? snap.val() : null;
+      if(!_enrDirty) enrFill(_enrSub);
+      enrRenderStatus();
+    }, ()=>{ _enrSub = null; enrRenderStatus(); });
+  }
+  enrRenderStatus();
+}
+function enrRenderStatus(){
+  const box = document.getElementById('enr-status'), form = document.getElementById('enr-formwrap'); if(!box) return;
+  const st = _enrSub ? String(_enrSub.status||'pending').toLowerCase() : 'none';
+  const msg = {
+    none: '',
+    pending: '⏳ Sent — waiting for the school to review. You can still edit and resend below.',
+    approved: '✅ Approved — the school has saved these enrollment details. Contact the school office to change them.',
+    rejected: '✖ The school asked for a correction' + (_enrSub && _enrSub.rejectReason ? ': ' + _enrSub.rejectReason : '.') + ' Please update and resend.'
+  }[st] || '';
+  const rq = (_enrReq && _enrReq.status === 'open' && st !== 'approved') ? '<div class="tp-card hcp-sec" style="font-size:.82rem"><b>📣 The school has asked for these details.</b>'+(_enrReq.message ? '<div style="margin-top:4px">'+escapeHtml(_enrReq.message)+'</div>' : '')+(_enrReq.dueDate ? '<div style="margin-top:4px;color:var(--text3)">Please reply by '+escapeHtml(_enrReq.dueDate)+'</div>' : '')+'</div>' : '';
+  box.innerHTML = rq + (msg ? '<div class="tp-card hcp-sec" style="font-size:.82rem;font-weight:600">'+escapeHtml(msg)+'</div>' : '');
+  form.style.display = st === 'approved' ? 'none' : '';
+}
+document.getElementById('view-enrollment').addEventListener('input', ()=>{ _enrDirty = true; });
+document.querySelector('.tp-nav-item[data-view="enrollment"]').addEventListener('click', enrRender);
+setInterval(()=>{ const v = document.getElementById('view-enrollment'); if(v && v.classList.contains('active')) enrRender(); }, 1500);
+document.getElementById('enr-submit').addEventListener('click', async ()=>{
+  const errEl = document.getElementById('enr-err'); errEl.classList.remove('on');
+  const fail = m => { errEl.textContent = m; errEl.classList.add('on'); errEl.scrollIntoView({block:'center',behavior:'smooth'}); };
+  const user = auth.currentUser; if(!user) return fail('Please sign in again.');
+  const ch = _hcpChild(); if(!ch || !ch.asm) return fail('Link your child first.');
+  const data = {};
+  ENR_FIELDS.forEach(k=>{ const v = document.getElementById('enr-'+k).value.trim(); if(v) data[k] = v; });
+  if(!data.officialName) return fail('Please enter the child’s official name.');
+  if(!document.getElementById('enr-declare').checked) return fail('Please tick the confirmation box before sending.');
+  const rec = {
+    asm: ch.asm, childName: ch.name, grade: String(ch.grade||'').slice(0,80),
+    parentUid: user.uid, parentEmail: (user.email||'').slice(0,254),
+    parentName: ((currentProfile && currentProfile.name) || user.displayName || '').slice(0,254),
+    submittedAs: ((currentProfile && currentProfile.relationship) || 'Parent').slice(0,60),
+    status: 'pending', submittedAt: Date.now(),
+    reviewedAt: null, reviewedBy: null, rejectReason: null, appliedFields: null,
+    data
+  };
+  const btn = document.getElementById('enr-submit'); btn.disabled = true; const label = btn.innerHTML; btn.innerHTML = 'Sending…';
+  try{
+    await update(ref(db, 'enrollmentSubmissions/'+user.uid+'/'+ch.key), rec);
+    _enrDirty = false;
+    notify('Thank you. The school will review the enrollment details.', 'success');
+  }catch(err){
+    fail(/PERMISSION_DENIED|permission/i.test((err&&(err.code||err.message))||'') ? 'Your parent account must be approved by the school before you can send details.' : "Couldn't send that — please check your connection and try again.");
+  }finally{ btn.disabled = false; btn.innerHTML = label; }
+});
+
 
 const _hcpOrderKey = (compound)=>{
   const c = String(compound||'');
