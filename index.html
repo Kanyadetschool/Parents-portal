@@ -10,6 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 
 
@@ -1407,7 +1408,8 @@ td.tp-col-active{background:var(--surface3);}
           </div>
           <p class="adm-receipt-foot">Keep this reference to check your application status in the Parent Portal or when contacting the school office. This receipt confirms submission only; it is not proof of payment or an admission offer. The school will contact you after reviewing the application.</p>
           <div class="adm-receipt-actions" id="adm-receipt-actions">
-            <button type="button" class="adm-receipt-print" id="adm-receipt-print">Print / Save as PDF</button>
+            <button type="button" class="adm-receipt-print" id="adm-receipt-pdf">⬇ Download PDF</button>
+            <button type="button" class="adm-receipt-print" id="adm-receipt-print">Print</button>
             <button type="button" class="adm-receipt-done" id="adm-receipt-done">Done</button>
           </div>
         </section>
@@ -3932,24 +3934,14 @@ function admissionProgressStage(request){
   if(request.status === 'rejected') return 'decision_made';
   return 'application_received';
 }
-function renderAdmissionProgress(request){
-  const stage = admissionProgressStage(request);
-  const stageLabel = admissionProgressStages[stage];
-  const updatedAt = Number(request.progressUpdatedAt || request.decidedAt || request.timestamp);
-  document.getElementById('adm-progress-current').textContent = stageLabel;
-  document.getElementById('adm-progress-updated').textContent = updatedAt
-    ? `Last updated ${new Date(updatedAt).toLocaleString('en-KE')}${request.progressUpdatedBy ? ` by ${request.progressUpdatedBy}` : ''}`
-    : '';
-  document.getElementById('adm-progress-note').textContent =
-    request.progressNote || request.adminNote || '';
-
+function admissionTimelineEvents(request, stage, updatedAt){
   const events = Object.values(request.progressUpdates || {})
     .filter(event => event && typeof event === 'object')
     .map(event => ({...event, timestamp:Number(event.timestamp || event.updatedAt) || 0}));
   if(!events.some(event => event.stage === 'application_received')){
     events.unshift({
       stage:'application_received',
-      note:'Your application was received by the Parent Portal.',
+      note:'Your application was received by the school.',
       updatedBy:'Parent Portal',
       timestamp:Number(request.timestamp) || 0
     });
@@ -3963,6 +3955,20 @@ function renderAdmissionProgress(request){
     });
   }
   events.sort((a,b)=>a.timestamp-b.timestamp);
+  return events;
+}
+function renderAdmissionProgress(request){
+  const stage = admissionProgressStage(request);
+  const stageLabel = admissionProgressStages[stage];
+  const updatedAt = Number(request.progressUpdatedAt || request.decidedAt || request.timestamp);
+  document.getElementById('adm-progress-current').textContent = stageLabel;
+  document.getElementById('adm-progress-updated').textContent = updatedAt
+    ? `Last updated ${new Date(updatedAt).toLocaleString('en-KE')}${request.progressUpdatedBy ? ` by ${request.progressUpdatedBy}` : ''}`
+    : '';
+  document.getElementById('adm-progress-note').textContent =
+    request.progressNote || request.adminNote || '';
+
+  const events = admissionTimelineEvents(request, stage, updatedAt);
 
   const timeline = document.getElementById('adm-progress-timeline');
   timeline.replaceChildren();
@@ -3990,6 +3996,7 @@ function renderAdmissionProgress(request){
 }
 let closeAfterAdmissionReceipt = false;
 let openAdmissionReceiptKey = null;
+let admissionReceiptRequest = null;
 function showAdmissionReceipt(request, closeOnDone){
   const submittedAt = Number(request.timestamp) || Date.now();
   document.getElementById('adm-receipt-reference').textContent =
@@ -4008,23 +4015,247 @@ function showAdmissionReceipt(request, closeOnDone){
   document.getElementById('adm-receipt').style.display = 'block';
   closeAfterAdmissionReceipt = closeOnDone;
   openAdmissionReceiptKey = request.key;
+  admissionReceiptRequest = request;
   document.getElementById('adm-receipt-title').focus?.();
 }
 function closeAdmissionReceipt(){
   const closeAdmission = closeAfterAdmissionReceipt;
   closeAfterAdmissionReceipt = false;
   openAdmissionReceiptKey = null;
+  admissionReceiptRequest = null;
   document.getElementById('adm-receipt').style.display = 'none';
   document.getElementById('adm-form-card').style.display = '';
   document.getElementById('adm-history').style.display = '';
   if(closeAdmission) closeAdmissionForm();
 }
+/* ══════════════════════════════════════════
+   ADMISSION RECEIPT PDF — same look as the school's Student Performance
+   Report (navy/teal header, grey info panel, navy table, summary panel,
+   QR + signature footer). Drawn in the report's 924×1308 px layout space
+   and scaled to A4, so positions can be tuned against that design.
+══════════════════════════════════════════ */
+const ADM_PDF_K = 210 / 924;
+const ADM_NAVY=[14,63,95], ADM_TEAL=[14,154,135], ADM_GOLD=[244,180,26], ADM_ORANGE=[237,125,36];
+async function admLoadLogoDataUrl(){
+  try{
+    const img = new Image();
+    img.src = './images/logo.png';
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    return c.toDataURL('image/png');
+  }catch(e){ return null; }
+}
+function admDrawQr(doc, text, x, y, size){
+  if(typeof qrcode !== 'function') return false;
+  try{
+    const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+    const n = qr.getModuleCount(), cell = size / n;
+    doc.setFillColor(0,0,0);
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++){
+      if(qr.isDark(r,c)) doc.rect(x + c*cell, y + r*cell, cell+0.03, cell+0.03, 'F');
+    }
+    return true;
+  }catch(e){ return false; }
+}
+function admDrawDecor(doc){
+  const K = ADM_PDF_K;
+  const poly = (pts, style) => {
+    const rel = [];
+    for(let i=1;i<pts.length;i++) rel.push([(pts[i][0]-pts[i-1][0])*K, (pts[i][1]-pts[i-1][1])*K]);
+    doc.lines(rel, pts[0][0]*K, pts[0][1]*K, [1,1], style, style !== 'S');
+  };
+  const rect = (x,y,w,h,col) => { doc.setFillColor(...col); doc.rect(x*K,y*K,w*K,h*K,'F'); };
+  const circle = (x,y,r,col) => { doc.setFillColor(...col); doc.circle(x*K,y*K,r*K,'F'); };
+  const dots = (x,y,cols,rows,gap) => { doc.setFillColor(...ADM_NAVY); for(let i=0;i<cols;i++) for(let j=0;j<rows;j++) doc.circle((x+i*gap)*K,(y+j*gap)*K,1.1*K,'F'); };
+  // soft grey chevrons
+  doc.setFillColor(232,235,238);
+  poly([[924,100],[868,150],[868,230],[924,270]], 'F');
+  poly([[0,812],[44,870],[0,930]], 'F');
+  // navy / teal solids
+  doc.setFillColor(...ADM_NAVY);
+  poly([[0,0],[40,0],[40,45],[0,45]], 'F');
+  poly([[528,0],[757,0],[738,20],[548,20]], 'F');
+  poly([[0,218],[26,218],[48,288],[26,360],[0,360]], 'F');
+  rect(893,205,31,28,ADM_NAVY); rect(897,1108,27,29,ADM_NAVY); rect(0,1262,40,46,ADM_NAVY);
+  doc.setFillColor(...ADM_TEAL);
+  poly([[0,1078],[52,1138],[0,1250]], 'F');
+  poly([[785,1308],[924,1250],[924,1308]], 'F');
+  // gold / orange accents
+  rect(877,272,47,48,ADM_GOLD); rect(0,973,45,45,ADM_GOLD);
+  rect(440,5,12,12,ADM_ORANGE); rect(874,1140,14,13,ADM_ORANGE);
+  circle(28,432,16,ADM_GOLD); circle(46,505,7,ADM_ORANGE); circle(902,370,8,ADM_GOLD); circle(118,1290,5,ADM_TEAL); circle(773,30,4,ADM_NAVY);
+  // outlines
+  doc.setLineWidth(0.8*K*2); doc.setDrawColor(...ADM_TEAL);
+  poly([[792,90],[815,50],[862,50],[885,90],[862,132],[815,132],[792,90]], 'S');
+  doc.setDrawColor(...ADM_NAVY); doc.setLineWidth(1.2*K*2);
+  poly([[924,584],[868,660],[924,738]], 'S');
+  doc.setDrawColor(...ADM_GOLD); doc.setLineWidth(0.9*K*2);
+  doc.rect(48*K,1272*K,55*K,28*K,'S'); doc.rect(874*K,950*K,48*K,33*K,'S');
+  doc.line(8*K,185*K,48*K,135*K); doc.line(875*K,545*K,920*K,500*K); doc.line(870*K,1088*K,924*K,1025*K);
+  // dot grids + barcode-style bars
+  dots(10,70,4,4,10); dots(875,780,4,4,10); dots(12,1040,4,1,10);
+  doc.setFillColor(0,0,0);
+  [30,22,28,16,26,12,24,30,18,26,10,28,22,30,14,26,20,30,12,24,28,16,30,22].forEach((w,i)=>doc.rect(22*K,(530+i*10)*K,w*K,6*K,'F'));
+}
+document.getElementById('adm-receipt-pdf')?.addEventListener('click', async () => {
+  const r = admissionReceiptRequest;
+  if(!r){ notify('Open a receipt first.', 'info'); return; }
+  if(!window.jspdf){ notify('The PDF library is still loading — please try again in a moment.', 'info'); return; }
+  const btn = document.getElementById('adm-receipt-pdf');
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing…';
+  try{
+    const K = ADM_PDF_K, fs = px => px * K * 2.8346;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit:'mm', format:'a4', orientation:'portrait' });
+    const stage = admissionProgressStage(r);
+    const rawStatus = String(r.status || 'pending').toLowerCase();
+    const status = ['pending','approved','rejected'].includes(rawStatus) ? rawStatus : 'pending';
+    const statusCol = status === 'approved' ? [39,174,96] : status === 'rejected' ? [231,76,60] : [243,156,18];
+    const ref = admissionTrackingReference(r);
+    const submitted = Number(r.timestamp) ? new Date(Number(r.timestamp)) : new Date();
+    const fmt = d => d.toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+    const dmy = new Date().toLocaleDateString('en-GB');
+    const T = (txt, x, y, o={}) => { doc.text(String(txt), x*K, y*K, o); };
+    const one = (txt, maxPx) => { const l = doc.splitTextToSize(String(txt||'—'), maxPx*K); return l[0] + (l.length>1 ? '…' : ''); };
+
+    admDrawDecor(doc);
+
+    // header
+    const logo = await admLoadLogoDataUrl();
+    if(logo) doc.addImage(logo, 'PNG', 70*K, 30*K, 100*K, 100*K);
+    doc.setFont('helvetica','bold'); doc.setTextColor(...ADM_NAVY); doc.setFontSize(fs(26));
+    T('KANYADET PRI & JUNIOR SCHOOL', 463, 48, { align:'center' });
+    doc.setFont('helvetica','normal'); doc.setTextColor(90,90,90); doc.setFontSize(fs(14));
+    T('P O BOX 45 40139 AKALA, KENYA', 463, 75, { align:'center' });
+    doc.setFont('helvetica','bold'); doc.setTextColor(...ADM_TEAL); doc.setFontSize(fs(19));
+    T('ADMISSION APPLICATION RECEIPT', 463, 102, { align:'center' });
+    doc.setFont('helvetica','normal'); doc.setTextColor(110,110,110); doc.setFontSize(fs(13));
+    T('| Generated: ' + dmy, 463, 130, { align:'center' });
+    doc.setFillColor(...ADM_TEAL); doc.rect(66*K, 145*K, 792*K, 2*K, 'F');
+    doc.setFillColor(...ADM_NAVY); doc.rect(66*K, 143*K, 176*K, 5*K, 'F');
+
+    // information panel
+    doc.setFillColor(239,239,239); doc.rect(66*K, 198*K, 793*K, 176*K, 'F');
+    doc.setFont('helvetica','bold'); doc.setTextColor(30,30,30); doc.setFontSize(fs(16));
+    T('APPLICATION INFORMATION', 88, 233);
+    const rows = [
+      [['Student name', r.childName], ['Reference', ref]],
+      [['Grade applying for', r.gradeApplyingFor], ['Date submitted', fmt(submitted)]],
+      [['Assessment No', r.assessmentNo], ['Parent / guardian', r.guardianName]],
+      [['Email', r.email || r.parentEmail], ['Phone', r.phone]]
+    ];
+    doc.setFontSize(fs(14)); doc.setTextColor(40,40,40);
+    rows.forEach((pair, i) => pair.forEach(([k, v], c) => {
+      const x = c ? 484 : 88, y = 266 + i*27;
+      doc.setFont('helvetica','normal'); T(k + ': ', x, y);
+      const w = doc.getTextWidth(k + ': ') / K;
+      doc.setFont('helvetica','bold'); T(one(v, 360 - w), x + w, y);
+    }));
+
+    // progress table
+    doc.setFont('helvetica','bold'); doc.setTextColor(30,30,30); doc.setFontSize(fs(17));
+    T('APPLICATION PROGRESS', 88, 424);
+    doc.setFontSize(fs(13)); doc.setTextColor(...statusCol);
+    T('STATUS: ' + admissionStatusLabel(status).toUpperCase(), 858, 424, { align:'right' });
+
+    const updatedAt = Number(r.progressUpdatedAt || r.decidedAt || r.timestamp);
+    const events = admissionTimelineEvents(r, stage, updatedAt).slice(-8);
+    const body = events.map(e => [
+      admissionProgressStages[e.stage] || 'Application updated',
+      e.timestamp ? fmt(new Date(e.timestamp)) : '—',
+      e.updatedBy || '—',
+      e.note || ''
+    ]);
+    let endY = 450 * K;
+    if(doc.autoTable){
+      doc.autoTable({
+        startY: 440 * K,
+        margin: { left: 66*K, right: 66*K },
+        head: [['Stage','Date & time','Updated by','Note']],
+        body,
+        theme: 'plain',
+        headStyles: { fillColor: ADM_NAVY, textColor: 255, fontStyle:'bold', fontSize: 9.5, cellPadding: { top:3.2, bottom:3.2, left:2.5, right:2 } },
+        styles: { fontSize: 9, textColor: [80,80,80], cellPadding: { top:3, bottom:3, left:2.5, right:2 }, overflow:'linebreak' },
+        alternateRowStyles: { fillColor: [239,239,239] },
+        columnStyles: { 0:{ cellWidth:46 }, 1:{ cellWidth:36 }, 2:{ cellWidth:30 }, 3:{ cellWidth:'auto' } }
+      });
+      endY = doc.lastAutoTable.finalY;
+    }
+
+    // summary panel
+    const sy = endY + 9, sx = 66*K, sw = 793*K;
+    const note = r.progressNote || r.adminNote || '';
+    const noteLines = note ? doc.splitTextToSize(note, 480*K) : [];
+    doc.setFontSize(10);
+    const sh = (30 + Math.max(0, noteLines.length - 1) * 4.6);
+    doc.setFillColor(240,246,253); doc.setDrawColor(...ADM_NAVY); doc.setLineWidth(0.35);
+    doc.rect(sx, sy, sw, sh, 'FD');
+    doc.setFillColor(...statusCol); doc.rect(sx - 0.2, sy, 1.6, sh, 'F');
+    doc.setFont('helvetica','bold'); doc.setTextColor(...ADM_NAVY); doc.setFontSize(10);
+    doc.text('CURRENT STATUS SUMMARY', sx + 6, sy + 7);
+    doc.setFont('helvetica','normal'); doc.setTextColor(70,70,70); doc.setFontSize(9.5);
+    doc.text('Current stage:', sx + 6, sy + 14);
+    doc.text('Last updated:', sx + 6, sy + 20.5);
+    doc.text('School note:', sx + 6, sy + 27);
+    doc.setFont('helvetica','bold'); doc.setTextColor(20,20,20);
+    doc.text(admissionProgressStages[stage] || '—', sx + 32, sy + 14);
+    doc.text(updatedAt ? fmt(new Date(updatedAt)) + (r.progressUpdatedBy ? '  ·  ' + r.progressUpdatedBy : '') : '—', sx + 32, sy + 20.5);
+    doc.setFont('helvetica','normal');
+    doc.text(noteLines.length ? noteLines : ['—'], sx + 32, sy + 27);
+    // status pill
+    const pill = admissionStatusLabel(status);
+    doc.setFont('helvetica','bold'); doc.setFontSize(9);
+    const pw = doc.getTextWidth(pill) + 8;
+    doc.setFillColor(...statusCol); doc.roundedRect(sx + sw - pw - 6, sy + 4, pw, 7, 3.5, 3.5, 'F');
+    doc.setTextColor(255,255,255); doc.text(pill, sx + sw - pw/2 - 6, sy + 8.9, { align:'center' });
+
+    // notes
+    let ny = sy + sh + 9;
+    doc.setFont('helvetica','bold'); doc.setTextColor(30,30,30); doc.setFontSize(fs(15));
+    doc.text('IMPORTANT NOTES', 88*K, ny);
+    doc.setFont('helvetica','italic'); doc.setTextColor(52,73,150); doc.setFontSize(fs(13));
+    const foot = 'Keep this reference to check your application status live in the Parent Portal or when contacting the school office. This receipt confirms submission only; it is not proof of payment or an admission offer. The school will contact you after reviewing the application.';
+    doc.text(doc.splitTextToSize(foot, 770*K), 66*K, ny + 6);
+
+    // signature + QR footer
+    doc.setFont('helvetica','bold'); doc.setTextColor(0,0,0); doc.setFontSize(fs(14));
+    T('Parent / Guardian:', 88, 1222); T('School Office:', 550, 1222);
+    doc.setFont('helvetica','normal'); doc.setFontSize(2.6); doc.setTextColor(120,120,120);
+    const micro = ('KANYADET PRIMARY ' + ref + ' ').repeat(3);
+    T(micro, 88, 1237); T(micro, 550, 1237);
+    doc.setFontSize(fs(11)); doc.setTextColor(0,0,0);
+    T('Signature & Date: ' + dmy, 88, 1254); T('Signature & Stamp', 550, 1254);
+    const qrOk = admDrawQr(doc, 'KANYADET-ADMISSION|' + ref, 805*K, 1172*K, 90*K);
+    doc.setFont('helvetica','bold'); doc.setFontSize(fs(11)); doc.setTextColor(...ADM_NAVY);
+    doc.setFontSize(fs(9)); T(ref, 850, 1275, { align:'center' });
+    doc.setFont('helvetica','normal'); doc.setTextColor(140,140,140); doc.setFontSize(fs(11));
+    T('Generated: ' + dmy + ' | Track live status in the Parent Portal', 463, 1290, { align:'center' });
+
+    const safe = String(r.childName || 'Applicant').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g,'');
+    doc.save(`Admission_Receipt_${safe}_${new Date().toISOString().slice(0,10)}.pdf`);
+  }catch(e){
+    console.error('Admission receipt PDF failed:', e);
+    notify('Could not create the PDF. Please try again.', 'error');
+  }finally{
+    btn.disabled = false; btn.textContent = label;
+  }
+});
+
 document.getElementById('adm-receipt-print').addEventListener('click', ()=>{
   document.body.classList.add('adm-print-mode');
   window.print();
   document.body.classList.remove('adm-print-mode');
 });
 document.getElementById('adm-receipt-done').addEventListener('click', closeAdmissionReceipt);
+// Older records were saved with the wording 'received by the Parent Portal' — show them with the corrected text.
+function admNormalizeNote(r){
+  const OLD = 'Your application was received by the Parent Portal.', NEW = 'Your application was received by the school.';
+  if(r.progressNote === OLD) r.progressNote = NEW;
+  Object.values(r.progressUpdates || {}).forEach(e => { if(e && e.note === OLD) e.note = NEW; });
+  return r;
+}
 function startAdmissionListener(){
   if(unsubAdmission) return;
   const user = auth.currentUser;
@@ -4037,11 +4268,13 @@ function startAdmissionListener(){
   unsubAdmission = onValue(parentRequests, (snap) => {
     const data = snap.exists() ? snap.val() : {};
     const mine = Object.entries(data)
-      .map(([key,v]) => ({key, ...v}))
+      .map(([key,v]) => admNormalizeNote({key, ...v}))
       .sort((a,b) => (b.timestamp||0) - (a.timestamp||0));
     renderAdmissionRequests(mine);
   }, (err) => {
-    document.getElementById('adm-req-list').innerHTML = '<div class="tp-card tp-empty">Could not load your requests.</div>';
+    console.error('admissionRequests listener failed:', err && err.code, err && err.message);
+    unsubAdmission = null;
+    document.getElementById('adm-req-list').innerHTML = '<div class="tp-card tp-empty">Could not load your requests.' + (err && err.code ? ' (' + escapeHtml(String(err.code)) + ')' : '') + '</div>';
   });
 }
 function renderAdmissionRequests(list){
@@ -4074,6 +4307,7 @@ function renderAdmissionRequests(list){
   if(openAdmissionReceiptKey){
     const currentRequest = list.find(r=>r.key === openAdmissionReceiptKey);
     if(currentRequest){
+      admissionReceiptRequest = { ...admissionReceiptRequest, ...currentRequest };
       document.getElementById('adm-receipt-status').textContent =
         admissionStatusLabel(currentRequest.status);
       renderAdmissionProgress(currentRequest);
@@ -4131,13 +4365,13 @@ document.getElementById('adm-submit-btn')?.addEventListener('click', async () =>
         status: 'pending',
         timestamp,
         progressStage: 'application_received',
-        progressNote: 'Your application was received by the Parent Portal.',
+        progressNote: 'Your application was received by the school.',
         progressUpdatedAt: timestamp,
         progressUpdatedBy: 'Parent Portal',
         progressUpdates: {
           received: {
             stage: 'application_received',
-            note: 'Your application was received by the Parent Portal.',
+            note: 'Your application was received by the school.',
             updatedBy: 'Parent Portal',
             timestamp
           }
@@ -4155,19 +4389,21 @@ document.getElementById('adm-submit-btn')?.addEventListener('click', async () =>
       key: requestKey,
       childName,
       gradeApplyingFor,
+      assessmentNo,
+      uli,
       guardianName,
       phone,
       email: email || user.email || '',
       timestamp,
       status: 'pending',
       progressStage: 'application_received',
-      progressNote: 'Your application was received by the Parent Portal.',
+      progressNote: 'Your application was received by the school.',
       progressUpdatedAt: timestamp,
       progressUpdatedBy: 'Parent Portal',
       progressUpdates: {
         received: {
           stage:'application_received',
-          note:'Your application was received by the Parent Portal.',
+          note:'Your application was received by the school.',
           updatedBy:'Parent Portal',
           timestamp
         }
