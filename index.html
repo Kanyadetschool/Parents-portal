@@ -1409,6 +1409,8 @@ td.tp-col-active{background:var(--surface3);}
           <p class="adm-receipt-foot">Keep this reference to check your application status in the Parent Portal or when contacting the school office. This receipt confirms submission only; it is not proof of payment or an admission offer. The school will contact you after reviewing the application.</p>
           <div class="adm-receipt-actions" id="adm-receipt-actions">
             <button type="button" class="adm-receipt-print" id="adm-receipt-pdf">⬇ Download PDF</button>
+            <button type="button" class="adm-receipt-print" id="adm-receipt-letter-interview" style="display:none;">⬇ Interview letter</button>
+            <button type="button" class="adm-receipt-print" id="adm-receipt-letter-admission" style="display:none;">⬇ Admission letter</button>
             <button type="button" class="adm-receipt-print" id="adm-receipt-print">Print</button>
             <button type="button" class="adm-receipt-done" id="adm-receipt-done">Done</button>
           </div>
@@ -4016,6 +4018,7 @@ function showAdmissionReceipt(request, closeOnDone){
   closeAfterAdmissionReceipt = closeOnDone;
   openAdmissionReceiptKey = request.key;
   admissionReceiptRequest = request;
+  admSyncReceiptLetters(request);
   document.getElementById('adm-receipt-title').focus?.();
 }
 function closeAdmissionReceipt(){
@@ -4023,6 +4026,7 @@ function closeAdmissionReceipt(){
   closeAfterAdmissionReceipt = false;
   openAdmissionReceiptKey = null;
   admissionReceiptRequest = null;
+  admSyncReceiptLetters(null);
   document.getElementById('adm-receipt').style.display = 'none';
   document.getElementById('adm-form-card').style.display = '';
   document.getElementById('adm-history').style.display = '';
@@ -4243,6 +4247,161 @@ document.getElementById('adm-receipt-pdf')?.addEventListener('click', async () =
   }
 });
 
+/* ══════════════════════════════════════════
+   INTERVIEW & ADMISSION LETTERS — formal A4 letters, same branding as the
+   receipt. Interview letter: available once the school has set interview
+   details (stage "Assessment / interview"). Admission letter: available once
+   the application is approved.
+══════════════════════════════════════════ */
+function admLetterAvailable(r, kind){
+  if(kind === 'interview') return !!(r.interview && r.interview.date);
+  return String(r.status || '').toLowerCase() === 'approved';
+}
+function admLongDate(v){
+  if(!v) return '';
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + 'T00:00:00') : new Date(v);
+  return isNaN(d) ? String(v) : d.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+}
+function admLongTime(v){
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v || '');
+  if(!m) return v || '';
+  const h = +m[1];
+  return `${((h + 11) % 12) + 1}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+}
+function admSyncReceiptLetters(r){
+  const a = document.getElementById('adm-receipt-letter-interview');
+  const b = document.getElementById('adm-receipt-letter-admission');
+  if(a) a.style.display = r && admLetterAvailable(r, 'interview') ? '' : 'none';
+  if(b) b.style.display = r && admLetterAvailable(r, 'admission') ? '' : 'none';
+}
+async function admDownloadLetter(r, kind, btn){
+  if(!window.jspdf){ notify('The PDF library is still loading — please try again in a moment.', 'info'); return; }
+  if(!admLetterAvailable(r, kind)){ notify('This letter is not available yet.', 'info'); return; }
+  const label = btn ? btn.textContent : ''; if(btn){ btn.disabled = true; btn.textContent = 'Preparing…'; }
+  try{
+    const K = ADM_PDF_K, fs = px => px * K * 2.8346;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit:'mm', format:'a4', orientation:'portrait' });
+    const T = (txt, x, y, o={}) => { doc.text(String(txt), x*K, y*K, o); };
+    const isInt = kind === 'interview';
+    const ref = admissionTrackingReference(r);
+    const iv = r.interview || {}, al = r.admissionLetter || {};
+    const issued = new Date(Number(isInt ? iv.issuedAt : (al.issuedAt || r.decidedAt)) || Date.now());
+    const dmyLong = issued.toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
+    const dmy = new Date().toLocaleDateString('en-GB');
+    const child = r.childName || 'the applicant', grade = r.gradeApplyingFor || '';
+
+    admDrawDecor(doc);
+    const logo = await admLoadLogoDataUrl();
+    if(logo) doc.addImage(logo, 'PNG', 70*K, 30*K, 100*K, 100*K);
+    doc.setFont('helvetica','bold'); doc.setTextColor(...ADM_NAVY); doc.setFontSize(fs(26));
+    T('KANYADET PRI & JUNIOR SCHOOL', 463, 48, { align:'center' });
+    doc.setFont('helvetica','normal'); doc.setTextColor(90,90,90); doc.setFontSize(fs(14));
+    T('P O BOX 45 40139 AKALA, KENYA', 463, 75, { align:'center' });
+    doc.setFont('helvetica','bold'); doc.setTextColor(...ADM_TEAL); doc.setFontSize(fs(19));
+    T(isInt ? 'INVITATION TO ASSESSMENT / INTERVIEW' : 'OFFICIAL ADMISSION LETTER', 463, 108, { align:'center' });
+    doc.setFillColor(...ADM_TEAL); doc.rect(66*K, 145*K, 792*K, 2*K, 'F');
+    doc.setFillColor(...ADM_NAVY); doc.rect(66*K, 143*K, 176*K, 5*K, 'F');
+
+    const L = 66*K, W = 793*K;
+    let y = 46;
+    const para = (txt, o={}) => {
+      doc.setFont('helvetica', o.bold ? 'bold' : 'normal'); doc.setFontSize(o.size || 10.5);
+      doc.setTextColor(...(o.color || [40,40,40]));
+      const lines = doc.splitTextToSize(String(txt), W);
+      if(y + lines.length * (o.lh || 5.2) > 261){ doc.addPage(); admDrawDecor(doc); y = 30; doc.setFont('helvetica', o.bold ? 'bold' : 'normal'); doc.setFontSize(o.size || 10.5); doc.setTextColor(...(o.color || [40,40,40])); }
+      doc.text(lines, L, y);
+      y += lines.length * (o.lh || 5.2) + (o.gap ?? 3);
+    };
+    doc.setFont('helvetica','bold'); doc.setFontSize(10.5); doc.setTextColor(40,40,40);
+    doc.text('Our Ref: ' + ref, L, y); doc.text(dmyLong, L + W, y, { align:'right' }); y += 9;
+    para('The Parent / Guardian', { bold:true, gap:0.5 });
+    if(r.guardianName) para(r.guardianName, { gap:0.5 });
+    if(r.phone) para('Tel: ' + r.phone, { gap:0.5 });
+    if(r.email || r.parentEmail) para(r.email || r.parentEmail, { gap:6 }); else y += 5.5;
+    para('Dear ' + (r.guardianName || 'Parent / Guardian') + ',', { gap:4 });
+    para(isInt
+      ? `RE: INVITATION TO ASSESSMENT / INTERVIEW — ${String(child).toUpperCase()}${grade ? ' (' + grade + ')' : ''}`
+      : `RE: OFFER OF ADMISSION — ${String(child).toUpperCase()}${grade ? ' (' + grade + ')' : ''}`,
+      { bold:true, color:ADM_NAVY, size:11, gap:4 });
+
+    let rows;
+    if(isInt){
+      para(`Thank you for applying for the admission of ${child}${grade ? ' to ' + grade : ''} at Kanyadet Primary & Junior School (Application Ref: ${ref}). We have reviewed your application and invite you and your child to attend an assessment / interview as follows:`, { gap:4 });
+      rows = [
+        ['Applicant', child],
+        ['Class applied for', grade || '—'],
+        ['Date', admLongDate(iv.date)],
+        ['Time', admLongTime(iv.time) || 'To be confirmed by the school office'],
+        ['Venue', iv.venue || 'Kanyadet Primary & Junior School']
+      ];
+      if(iv.bring) rows.push(['Please bring', iv.bring]);
+    }else{
+      para(`We are pleased to inform you that your application for the admission of ${child}${grade ? ' to ' + grade : ''} at Kanyadet Primary & Junior School (Application Ref: ${ref}) has been successful${iv.date ? ' following the assessment / interview held on ' + admLongDate(iv.date) : ''}. Congratulations, and welcome to our school family.`, { gap:4 });
+      rows = [
+        ['Student name', child],
+        ['Assessment No', r.assessmentNo || '—'],
+        ['Class admitted to', grade || '—'],
+        ['Reporting date', admLongDate(al.reportingDate) || 'To be communicated by the school office'],
+        ['Admission reference', ref]
+      ];
+    }
+    doc.autoTable({
+      startY: y,
+      margin: { left: L, right: 210 - L - W },
+      body: rows,
+      theme: 'grid',
+      styles: { fontSize: 10, textColor: [50,50,50], cellPadding: 2.1, lineColor: [210,214,218], lineWidth: 0.2 },
+      columnStyles: { 0: { cellWidth: 46, fontStyle:'bold', fillColor:[239,239,239], textColor: ADM_NAVY } }
+    });
+    y = doc.lastAutoTable.finalY + 7;
+
+    if(!isInt){
+      const reqs = String(al.requirements || '').split(/\r?\n/).map(x => x.replace(/^\s*(?:[-•*]|\d+[.)])\s*/, '').trim()).filter(Boolean);
+      if(reqs.length){
+        para('SCHOOL REQUIREMENTS', { bold:true, color:ADM_NAVY, size:11, gap:2 });
+        para('Kindly ensure the following are ready when ' + child + ' reports to school:', { gap:2 });
+        reqs.forEach((item, n) => para(`${n + 1}.  ${item}`, { gap:0.8, lh:4.7 }));
+        y += 2;
+      }
+    }
+    if(isInt){
+      para('Please present this letter at the school office on arrival. If you are unable to attend on the date above, kindly contact the school office as soon as possible.', { gap:3 });
+      para('Kindly note that this invitation is not an offer of admission. The outcome will be communicated to you through the Parent Portal and by the school office after the assessment. We look forward to meeting you.', { gap:4 });
+    }else{
+      if(r.adminNote) para('Note from the school: ' + r.adminNote, { gap:3 });
+      para('Please present this letter at the school office when reporting. For any clarification, kindly contact the school office or check your application in the Parent Portal. We look forward to welcoming you.', { gap:4 });
+    }
+    para('Yours faithfully,', { gap:0 });
+
+    // signature, stamp & QR footer
+    doc.setDrawColor(120,120,120); doc.setLineWidth(0.25);
+    doc.line(88*K, 1222*K, 400*K, 1222*K);
+    doc.setFont('helvetica','bold'); doc.setTextColor(0,0,0); doc.setFontSize(fs(14));
+    T('Head Teacher', 88, 1242);
+    doc.setFont('helvetica','normal'); doc.setFontSize(fs(11));
+    T('Kanyadet Primary & Junior School', 88, 1258);
+    doc.setDrawColor(190,190,190); doc.rect(470*K, 1165*K, 230*K, 95*K, 'S');
+    doc.setTextColor(160,160,160); doc.setFontSize(fs(11));
+    T('Official school stamp', 585, 1218, { align:'center' });
+    admDrawQr(doc, 'KANYADET-ADMISSION-LETTER|' + (isInt ? 'INT|' : 'ADM|') + ref, 805*K, 1172*K, 90*K);
+    doc.setFont('helvetica','bold'); doc.setTextColor(...ADM_NAVY); doc.setFontSize(fs(9));
+    T(ref, 850, 1275, { align:'center' });
+    doc.setFont('helvetica','normal'); doc.setTextColor(140,140,140); doc.setFontSize(fs(11));
+    T('Generated: ' + dmy + ' | Verify with the school office using the reference above', 463, 1290, { align:'center' });
+
+    const safe = String(r.childName || 'Applicant').replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g,'');
+    doc.save(`${isInt ? 'Interview_Letter' : 'Admission_Letter'}_${safe}_${new Date().toISOString().slice(0,10)}.pdf`);
+  }catch(e){
+    console.error('Admission letter PDF failed:', e);
+    notify('Could not create the letter. Please try again.', 'error');
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = label; }
+  }
+}
+document.getElementById('adm-receipt-letter-interview')?.addEventListener('click', e => { if(admissionReceiptRequest) admDownloadLetter(admissionReceiptRequest, 'interview', e.currentTarget); });
+document.getElementById('adm-receipt-letter-admission')?.addEventListener('click', e => { if(admissionReceiptRequest) admDownloadLetter(admissionReceiptRequest, 'admission', e.currentTarget); });
+
 document.getElementById('adm-receipt-print').addEventListener('click', ()=>{
   document.body.classList.add('adm-print-mode');
   window.print();
@@ -4295,13 +4454,19 @@ function renderAdmissionRequests(list){
       <div class="adm-req-meta">Reference: ${escapeHtml(applicationNumber)} · ${escapeHtml(r.gradeApplyingFor || '')}${r.assessmentNo ? ' · Assessment No: ' + escapeHtml(r.assessmentNo) : ''}${r.uli ? ' · ULI: ' + escapeHtml(r.uli) : ''} · Submitted ${when}</div>
       <div class="adm-req-meta">School progress: ${escapeHtml(admissionProgressStages[admissionProgressStage(r)])}${r.progressNote ? ' · ' + escapeHtml(r.progressNote) : ''}</div>
       ${r.adminNote ? `<div class="adm-req-meta" style="margin-top:6px;">Admin note: ${escapeHtml(r.adminNote)}</div>` : ''}
-      <div class="adm-req-actions"><button type="button" class="tp-btn tp-btn-outline" data-admission-receipt="${escapeHtml(r.key)}">View tracking receipt</button></div>
+      <div class="adm-req-actions"><button type="button" class="tp-btn tp-btn-outline" data-admission-receipt="${escapeHtml(r.key)}">View tracking receipt</button>${admLetterAvailable(r,'interview') ? `<button type="button" class="tp-btn tp-btn-outline" data-admission-letter="interview" data-admission-key="${escapeHtml(r.key)}">⬇ Interview letter</button>` : ''}${admLetterAvailable(r,'admission') ? `<button type="button" class="tp-btn tp-btn-outline" data-admission-letter="admission" data-admission-key="${escapeHtml(r.key)}">⬇ Admission letter</button>` : ''}</div>
     </div>`;
   }).join('');
   box.querySelectorAll('[data-admission-receipt]').forEach(button=>{
     button.addEventListener('click', ()=>{
       const request = list.find(r=>r.key === button.dataset.admissionReceipt);
       if(request) showAdmissionReceipt(request, false);
+    });
+  });
+  box.querySelectorAll('[data-admission-letter]').forEach(button=>{
+    button.addEventListener('click', ()=>{
+      const request = list.find(r=>r.key === button.dataset.admissionKey);
+      if(request) admDownloadLetter(request, button.dataset.admissionLetter, button);
     });
   });
   if(openAdmissionReceiptKey){
@@ -4311,6 +4476,7 @@ function renderAdmissionRequests(list){
       document.getElementById('adm-receipt-status').textContent =
         admissionStatusLabel(currentRequest.status);
       renderAdmissionProgress(currentRequest);
+      admSyncReceiptLetters(admissionReceiptRequest);
     }
   }
 }
