@@ -1434,7 +1434,7 @@
         _studentDbCache = snap.exists() ? snap.val() : {};
       }catch(e){
         console.error('Could not read student records for verification:', e);
-        _studentDbCache = {};
+        return null; // don't cache a failure — and never let it look like "no students exist"
       }
       return _studentDbCache;
     }
@@ -1476,9 +1476,11 @@
       // a number that DOES exist) still needs an admin's eyes, since typos
       // and re-marriage/nickname mismatches are common and not fraud.
       const records = await loadStudentDbRecords();
+      const recordsUsable = !!records && Object.keys(records).length > 0;
       let anyAutoRejected = false;
       for(const p of list){
         if((p.status || 'pending') !== 'pending') continue;
+        if(!recordsUsable) continue; // DB unreadable/empty — skip verification, never auto-reject
         const check = verifyChildAgainstDb(p, records);
         p._dbCheck = check;
         if(check.checked && !check.found){

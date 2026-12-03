@@ -683,12 +683,51 @@ td.tp-col-active{background:var(--surface3);}
 .adm-status.pending{background:rgba(243,156,18,.15);color:var(--orange-dk);}
 .adm-status.approved{background:rgba(39,174,96,.15);color:var(--green-dk);}
 .adm-status.rejected{background:rgba(231,76,60,.15);color:var(--red-dk);}
+.adm-req-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;}
+.adm-receipt{max-width:760px;margin:0 auto 20px;padding:32px;background:#fff;color:#252525;border:1px solid #d5d0c5;border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.14);}
+.adm-receipt-head{text-align:center;border-bottom:2px solid #a67c00;padding-bottom:18px;margin-bottom:18px;}
+.adm-receipt-head strong{display:block;color:#8b6914;letter-spacing:.04em;}
+.adm-receipt-head h2{margin:18px 0 6px;font-size:20px;color:#8b6914;}
+.adm-receipt-head p{margin:0;color:#6b6255;font-size:13px;}
+.adm-receipt-reference{padding:14px;background:#fdf8e8;border:1px dashed #b8860b;border-radius:8px;text-align:center;margin-bottom:16px;}
+.adm-receipt-reference span,.adm-receipt-status span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#72684f;font-weight:800;}
+.adm-receipt-reference strong{display:block;font:700 20px 'JetBrains Mono',monospace;color:#8b0000;margin-top:5px;overflow-wrap:anywhere;}
+.adm-receipt-status{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #e8e4dc;}
+.adm-receipt-status strong{color:#8b6914;}
+.adm-progress-panel{margin:18px 0;padding:16px;background:#faf8f2;border:1px solid #e6dfce;border-radius:10px;}
+.adm-progress-panel h3{margin:0 0 6px;font-size:14px;color:#4b4030;}
+.adm-progress-current{font-size:14px;font-weight:800;color:#8b6914;}
+.adm-progress-updated,.adm-progress-note{margin:5px 0 0;color:#5e584d;font-size:12px;line-height:1.5;}
+.adm-progress-timeline{list-style:none;padding:0 0 0 17px;margin:14px 0 0;border-left:2px solid #d8c99e;}
+.adm-progress-timeline li{position:relative;padding:0 0 14px 12px;}
+.adm-progress-timeline li:last-child{padding-bottom:0;}
+.adm-progress-timeline li::before{content:'';position:absolute;left:-23px;top:3px;width:9px;height:9px;border-radius:50%;background:#a67c00;border:2px solid #fff;box-shadow:0 0 0 1px #a67c00;}
+.adm-progress-event-title{font-size:12px;font-weight:800;color:#302b23;}
+.adm-progress-event-meta{font-size:10px;color:#776f60;margin-top:2px;}
+.adm-progress-event-note{font-size:12px;color:#5e584d;margin-top:4px;line-height:1.45;}
+.adm-receipt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;margin:18px 0;}
+.adm-receipt-field span{display:block;color:#72684f;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px;}
+.adm-receipt-field strong{font-size:13px;overflow-wrap:anywhere;}
+.adm-receipt-foot{margin:16px 0 0;padding-top:12px;border-top:1px solid #e8e4dc;color:#5e584d;font-size:12px;line-height:1.55;}
+.adm-receipt-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap;}
+.adm-receipt-actions button{padding:10px 16px;border:0;border-radius:8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.adm-receipt-print{background:#8b6914;color:#fff;}
+.adm-receipt-done{background:#eee9df;color:#312c22;}
+@media print{
+  @page{margin:18mm;}
+  body.adm-print-mode *{visibility:hidden!important;}
+  body.adm-print-mode #adm-receipt,body.adm-print-mode #adm-receipt *{visibility:visible!important;}
+  body.adm-print-mode #adm-receipt{display:block!important;position:fixed;inset:0 auto auto 0;width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;}
+  body.adm-print-mode #adm-receipt-actions{display:none!important;}
+}
 @media(max-width:600px){
   .adm-content{padding:24px 18px 30px;}
   .adm-field-row{flex-direction:column;gap:12px;}
   .adm-org-info{font-size:10.5px;}
   .adm-submit-row{justify-content:stretch;}
   .adm-submit-btn{width:100%;justify-content:center;}
+  .adm-receipt{padding:20px 16px;}
+  .adm-receipt-grid{grid-template-columns:1fr;}
 }
 </style>
 <style id="hcp-styles">
@@ -1202,7 +1241,7 @@ td.tp-col-active{background:var(--surface3);}
 
       <!-- ── REQUEST ADMISSION ── -->
       <div class="tp-view" id="view-admission">
-        <div class="adm-wrap">
+        <div class="adm-wrap" id="adm-form-card">
           <div class="adm-content">
             <div class="adm-top-row">
               <div class="adm-brand">
@@ -1337,8 +1376,46 @@ td.tp-col-active{background:var(--surface3);}
           <div class="adm-waves"></div>
         </div>
 
-        <div class="tp-section-hdr"><div><h3 style="font-size:13px;">Your admission requests</h3></div></div>
-        <div class="adm-req-list" id="adm-req-list"></div>
+        <section class="adm-receipt" id="adm-receipt" style="display:none;" aria-labelledby="adm-receipt-title" tabindex="-1">
+          <div class="adm-receipt-head">
+            <strong>KANYADET PRIMARY &amp; JUNIOR SCHOOL</strong>
+            <h2 id="adm-receipt-title" tabindex="-1">ADMISSION APPLICATION TRACKING RECEIPT</h2>
+            <p>Confirmation that the school received your application</p>
+          </div>
+          <div class="adm-receipt-reference">
+            <span>Application tracking reference</span>
+            <strong id="adm-receipt-reference"></strong>
+          </div>
+          <div class="adm-receipt-status">
+            <span>Current status</span>
+            <strong id="adm-receipt-status"></strong>
+          </div>
+          <div class="adm-progress-panel" aria-live="polite">
+            <h3>School processing progress</h3>
+            <div class="adm-progress-current" id="adm-progress-current"></div>
+            <p class="adm-progress-updated" id="adm-progress-updated"></p>
+            <p class="adm-progress-note" id="adm-progress-note"></p>
+            <ol class="adm-progress-timeline" id="adm-progress-timeline"></ol>
+          </div>
+          <div class="adm-receipt-grid">
+            <div class="adm-receipt-field"><span>Student name</span><strong id="adm-receipt-child"></strong></div>
+            <div class="adm-receipt-field"><span>Grade applied for</span><strong id="adm-receipt-grade"></strong></div>
+            <div class="adm-receipt-field"><span>Date submitted</span><strong id="adm-receipt-date"></strong></div>
+            <div class="adm-receipt-field"><span>Parent / guardian</span><strong id="adm-receipt-guardian"></strong></div>
+            <div class="adm-receipt-field"><span>Contact phone</span><strong id="adm-receipt-phone"></strong></div>
+            <div class="adm-receipt-field"><span>Contact email</span><strong id="adm-receipt-email"></strong></div>
+          </div>
+          <p class="adm-receipt-foot">Keep this reference to check your application status in the Parent Portal or when contacting the school office. This receipt confirms submission only; it is not proof of payment or an admission offer. The school will contact you after reviewing the application.</p>
+          <div class="adm-receipt-actions" id="adm-receipt-actions">
+            <button type="button" class="adm-receipt-print" id="adm-receipt-print">Print / Save as PDF</button>
+            <button type="button" class="adm-receipt-done" id="adm-receipt-done">Done</button>
+          </div>
+        </section>
+
+        <div id="adm-history">
+          <div class="tp-section-hdr"><div><h3 style="font-size:13px;">Your admission requests</h3></div></div>
+          <div class="adm-req-list" id="adm-req-list"></div>
+        </div>
       </div>
 
       <!-- ── GRADES ── -->
@@ -1547,7 +1624,8 @@ import {
   deleteDoc, query, orderBy, getDocs, where
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 import {
-  getDatabase, ref, get, update, push, onValue
+  getDatabase, ref, get, update, push, onValue,
+  query as rtdbQuery, orderByChild as rtdbOrderByChild, equalTo as rtdbEqualTo
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
 import { PATHS } from './js/config.js';
 
@@ -3833,15 +3911,133 @@ function restoreAdmissionView(){
 function stopAdmissionListener(){
   if(unsubAdmission){ unsubAdmission(); unsubAdmission = null; }
 }
+function admissionTrackingReference(request){
+  return request.applicationNumber || `ADM-${String(request.key || '').toUpperCase()}`;
+}
+function admissionStatusLabel(value){
+  const status = String(value || 'pending').toLowerCase();
+  return ({ pending:'Pending', approved:'Approved', rejected:'Rejected' })[status] || 'Pending';
+}
+const admissionProgressStages = {
+  application_received: 'Application received',
+  document_review: 'Documents under review',
+  assessment: 'Assessment / interview',
+  information_required: 'Additional information requested',
+  decision_made: 'Decision made',
+  enrollment_complete: 'Enrollment completed'
+};
+function admissionProgressStage(request){
+  if(admissionProgressStages[request.progressStage]) return request.progressStage;
+  if(request.status === 'approved') return request.enrolledAt ? 'enrollment_complete' : 'decision_made';
+  if(request.status === 'rejected') return 'decision_made';
+  return 'application_received';
+}
+function renderAdmissionProgress(request){
+  const stage = admissionProgressStage(request);
+  const stageLabel = admissionProgressStages[stage];
+  const updatedAt = Number(request.progressUpdatedAt || request.decidedAt || request.timestamp);
+  document.getElementById('adm-progress-current').textContent = stageLabel;
+  document.getElementById('adm-progress-updated').textContent = updatedAt
+    ? `Last updated ${new Date(updatedAt).toLocaleString('en-KE')}${request.progressUpdatedBy ? ` by ${request.progressUpdatedBy}` : ''}`
+    : '';
+  document.getElementById('adm-progress-note').textContent =
+    request.progressNote || request.adminNote || '';
+
+  const events = Object.values(request.progressUpdates || {})
+    .filter(event => event && typeof event === 'object')
+    .map(event => ({...event, timestamp:Number(event.timestamp || event.updatedAt) || 0}));
+  if(!events.some(event => event.stage === 'application_received')){
+    events.unshift({
+      stage:'application_received',
+      note:'Your application was received by the Parent Portal.',
+      updatedBy:'Parent Portal',
+      timestamp:Number(request.timestamp) || 0
+    });
+  }
+  if(!events.some(event => event.stage === stage) && stage !== 'application_received'){
+    events.push({
+      stage,
+      note:request.progressNote || request.adminNote || '',
+      updatedBy:request.progressUpdatedBy || request.decidedBy || '',
+      timestamp:updatedAt || 0
+    });
+  }
+  events.sort((a,b)=>a.timestamp-b.timestamp);
+
+  const timeline = document.getElementById('adm-progress-timeline');
+  timeline.replaceChildren();
+  events.forEach(event=>{
+    const item = document.createElement('li');
+    const title = document.createElement('div');
+    title.className = 'adm-progress-event-title';
+    title.textContent = admissionProgressStages[event.stage] || 'Application updated';
+    item.appendChild(title);
+    if(event.timestamp || event.updatedBy){
+      const meta = document.createElement('div');
+      meta.className = 'adm-progress-event-meta';
+      const when = event.timestamp ? new Date(event.timestamp).toLocaleString('en-KE') : '';
+      meta.textContent = [when, event.updatedBy].filter(Boolean).join(' · ');
+      item.appendChild(meta);
+    }
+    if(event.note){
+      const note = document.createElement('div');
+      note.className = 'adm-progress-event-note';
+      note.textContent = event.note;
+      item.appendChild(note);
+    }
+    timeline.appendChild(item);
+  });
+}
+let closeAfterAdmissionReceipt = false;
+let openAdmissionReceiptKey = null;
+function showAdmissionReceipt(request, closeOnDone){
+  const submittedAt = Number(request.timestamp) || Date.now();
+  document.getElementById('adm-receipt-reference').textContent =
+    admissionTrackingReference(request);
+  document.getElementById('adm-receipt-status').textContent = admissionStatusLabel(request.status);
+  renderAdmissionProgress(request);
+  document.getElementById('adm-receipt-child').textContent = request.childName || '—';
+  document.getElementById('adm-receipt-grade').textContent = request.gradeApplyingFor || '—';
+  document.getElementById('adm-receipt-date').textContent =
+    new Date(submittedAt).toLocaleString('en-KE');
+  document.getElementById('adm-receipt-guardian').textContent = request.guardianName || '—';
+  document.getElementById('adm-receipt-phone').textContent = request.phone || '—';
+  document.getElementById('adm-receipt-email').textContent = request.email || request.parentEmail || '—';
+  document.getElementById('adm-form-card').style.display = 'none';
+  document.getElementById('adm-history').style.display = 'none';
+  document.getElementById('adm-receipt').style.display = 'block';
+  closeAfterAdmissionReceipt = closeOnDone;
+  openAdmissionReceiptKey = request.key;
+  document.getElementById('adm-receipt-title').focus?.();
+}
+function closeAdmissionReceipt(){
+  const closeAdmission = closeAfterAdmissionReceipt;
+  closeAfterAdmissionReceipt = false;
+  openAdmissionReceiptKey = null;
+  document.getElementById('adm-receipt').style.display = 'none';
+  document.getElementById('adm-form-card').style.display = '';
+  document.getElementById('adm-history').style.display = '';
+  if(closeAdmission) closeAdmissionForm();
+}
+document.getElementById('adm-receipt-print').addEventListener('click', ()=>{
+  document.body.classList.add('adm-print-mode');
+  window.print();
+  document.body.classList.remove('adm-print-mode');
+});
+document.getElementById('adm-receipt-done').addEventListener('click', closeAdmissionReceipt);
 function startAdmissionListener(){
   if(unsubAdmission) return;
   const user = auth.currentUser;
   if(!user) return;
-  unsubAdmission = onValue(ref(db, 'admissionRequests'), (snap) => {
+  const parentRequests = rtdbQuery(
+    ref(db, 'admissionRequests'),
+    rtdbOrderByChild('parentUid'),
+    rtdbEqualTo(user.uid)
+  );
+  unsubAdmission = onValue(parentRequests, (snap) => {
     const data = snap.exists() ? snap.val() : {};
     const mine = Object.entries(data)
       .map(([key,v]) => ({key, ...v}))
-      .filter(r => r.parentUid === user.uid)
       .sort((a,b) => (b.timestamp||0) - (a.timestamp||0));
     renderAdmissionRequests(mine);
   }, (err) => {
@@ -3854,17 +4050,35 @@ function renderAdmissionRequests(list){
   if(!list.length){ box.innerHTML = '<div class="tp-card tp-empty">No admission requests submitted yet.</div>'; return; }
   box.innerHTML = list.map(r => {
     const when = r.timestamp ? new Date(r.timestamp).toLocaleString('en-GB') : 'Just now';
-    const status = (r.status || 'pending').toLowerCase();
-    const statusLabel = status.charAt(0).toUpperCase() + status.slice(1);
+    const rawStatus = String(r.status || 'pending').toLowerCase();
+    const status = ['pending', 'approved', 'rejected'].includes(rawStatus) ? rawStatus : 'pending';
+    const statusLabel = admissionStatusLabel(status);
+    const applicationNumber = admissionTrackingReference(r);
     return `<div class="adm-req-item">
       <div class="adm-req-top">
         <div class="adm-req-name">${escapeHtml(r.childName || 'Child')}</div>
         <span class="adm-status ${status}">${statusLabel}</span>
       </div>
-      <div class="adm-req-meta">${escapeHtml(r.gradeApplyingFor || '')}${r.assessmentNo ? ' · Assessment No: ' + escapeHtml(r.assessmentNo) : ''}${r.uli ? ' · ULI: ' + escapeHtml(r.uli) : ''} · Submitted ${when}</div>
+      <div class="adm-req-meta">Reference: ${escapeHtml(applicationNumber)} · ${escapeHtml(r.gradeApplyingFor || '')}${r.assessmentNo ? ' · Assessment No: ' + escapeHtml(r.assessmentNo) : ''}${r.uli ? ' · ULI: ' + escapeHtml(r.uli) : ''} · Submitted ${when}</div>
+      <div class="adm-req-meta">School progress: ${escapeHtml(admissionProgressStages[admissionProgressStage(r)])}${r.progressNote ? ' · ' + escapeHtml(r.progressNote) : ''}</div>
       ${r.adminNote ? `<div class="adm-req-meta" style="margin-top:6px;">Admin note: ${escapeHtml(r.adminNote)}</div>` : ''}
+      <div class="adm-req-actions"><button type="button" class="tp-btn tp-btn-outline" data-admission-receipt="${escapeHtml(r.key)}">View tracking receipt</button></div>
     </div>`;
   }).join('');
+  box.querySelectorAll('[data-admission-receipt]').forEach(button=>{
+    button.addEventListener('click', ()=>{
+      const request = list.find(r=>r.key === button.dataset.admissionReceipt);
+      if(request) showAdmissionReceipt(request, false);
+    });
+  });
+  if(openAdmissionReceiptKey){
+    const currentRequest = list.find(r=>r.key === openAdmissionReceiptKey);
+    if(currentRequest){
+      document.getElementById('adm-receipt-status').textContent =
+        admissionStatusLabel(currentRequest.status);
+      renderAdmissionProgress(currentRequest);
+    }
+  }
 }
 
 document.getElementById('adm-submit-btn')?.addEventListener('click', async () => {
@@ -3903,9 +4117,11 @@ document.getElementById('adm-submit-btn')?.addEventListener('click', async () =>
   btn.disabled = true;
   const originalLabel = btn.innerHTML;
   btn.innerHTML = 'Submitting…';
+  const timestamp = Date.now();
+  let requestKey = '';
   try{
     try{
-      await push(ref(db, 'admissionRequests'), {
+      const requestRef = await push(ref(db, 'admissionRequests'), {
         childName, assessmentNo, uli, dob, gender, gradeApplyingFor, prevSchool,
         guardianName, relationship, phone,
         email: email || user.email || '',
@@ -3913,8 +4129,21 @@ document.getElementById('adm-submit-btn')?.addEventListener('click', async () =>
         parentUid: user.uid,
         parentEmail: user.email || '',
         status: 'pending',
-        timestamp: Date.now()
+        timestamp,
+        progressStage: 'application_received',
+        progressNote: 'Your application was received by the Parent Portal.',
+        progressUpdatedAt: timestamp,
+        progressUpdatedBy: 'Parent Portal',
+        progressUpdates: {
+          received: {
+            stage: 'application_received',
+            note: 'Your application was received by the Parent Portal.',
+            updatedBy: 'Parent Portal',
+            timestamp
+          }
+        }
       });
+      requestKey = requestRef.key;
     }catch(err){
       errEl.textContent = "Couldn't submit that — please try again.";
       errEl.classList.add('on');
@@ -3922,12 +4151,28 @@ document.getElementById('adm-submit-btn')?.addEventListener('click', async () =>
     }
 
     document.getElementById('admForm').reset();
-    const contactEmail = email || user.email || '';
-    const contact = contactEmail ? `${phone} or ${contactEmail}` : phone;
-    const successMessage = `The request for ${childName} (${gradeApplyingFor}) has been received. This is not an admission offer. The school office will contact ${guardianName} at ${contact} after review.`;
-    notify(successMessage, 'success', 6000);
-    await new Promise(resolve=>setTimeout(resolve, 6000));
-    closeAdmissionForm();
+    showAdmissionReceipt({
+      key: requestKey,
+      childName,
+      gradeApplyingFor,
+      guardianName,
+      phone,
+      email: email || user.email || '',
+      timestamp,
+      status: 'pending',
+      progressStage: 'application_received',
+      progressNote: 'Your application was received by the Parent Portal.',
+      progressUpdatedAt: timestamp,
+      progressUpdatedBy: 'Parent Portal',
+      progressUpdates: {
+        received: {
+          stage:'application_received',
+          note:'Your application was received by the Parent Portal.',
+          updatedBy:'Parent Portal',
+          timestamp
+        }
+      }
+    }, true);
   }finally{
     btn.disabled = false;
     btn.innerHTML = originalLabel;
@@ -3999,7 +4244,8 @@ function startAuthorizationWatch(email, uid){
     if(rec && rec.status === 'approved'){
       if(isInsideApp) return; // already in — nothing changed
       try{
-        await updateDoc(doc(fs, 'parents', uid), { status: 'approved' });
+        try{ await updateDoc(doc(fs, 'parents', uid), { status: 'approved' }); }
+        catch(e){ console.warn('parents status sync skipped:', e.code || e.message); }
         notify('✓ Your account has been approved — welcome!', 'success');
         await enterApprovedApp(auth.currentUser);
       }catch(e){ notify('Error activating your account: ' + e.message, 'error'); }
@@ -4306,7 +4552,10 @@ onAuthStateChanged(auth, async (user)=>{
       });
       if(authRecord && authRecord.status === 'approved'){
         if(data.status !== 'approved'){
-          await updateDoc(doc(fs, 'parents', user.uid), { status: 'approved' });
+          // Cosmetic sync only — rules require a verified email for this write, so it
+          // legitimately fails for unverified email/password parents. Never block login on it.
+          try{ await updateDoc(doc(fs, 'parents', user.uid), { status: 'approved' }); }
+          catch(e){ console.warn('parents status sync skipped:', e.code || e.message); }
         }
         startAuthorizationWatch(user.email, user.uid); // keep watching for the rest of the session
         await enterApprovedApp(user);
