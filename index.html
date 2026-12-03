@@ -6,8 +6,8 @@
 <title>Kanyadet School — Parent Portal</title>
 <link rel="icon" type="image/x-icon" href="./images/logo.png">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -342,6 +342,9 @@ body.em-lock{overflow:hidden}
 /* ── Pending-approval screen (shown after a new/unauthorized sign-in) ── */
 #tp-pending-screen{min-height:100vh;display:none;align-items:center;justify-content:center;padding:24px;position:relative;z-index:1;}
 .tp-pending-icon{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--gold),var(--orange));display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 1rem;box-shadow:0 10px 26px rgba(230,126,34,.3);}
+.tp-pending-admission-open{align-items:flex-start!important;overflow-y:auto;}
+#tp-pending-admission{width:min(100%,1000px);margin:auto;}
+#tp-pending-admission-back{margin:0 0 14px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-weight:700;cursor:pointer;}
 
 .tp-err{display:none;background:rgba(231,76,60,.09);border:1px solid rgba(231,76,60,.25);color:var(--red-dk);font-size:.76rem;font-weight:600;padding:.6rem .8rem;border-radius:12px;margin-bottom:.7rem;}
 .tp-err.on{display:block;}
@@ -600,6 +603,9 @@ td.tp-col-active{background:var(--surface3);}
 .tp-toast{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--blue);box-shadow:0 12px 30px rgba(0,0,0,.18);border-radius:12px;padding:12px 16px;font-size:.8rem;font-weight:600;color:var(--text);max-width:320px;animation:tpToastIn .25s ease;}
 .tp-toast.success{border-left-color:var(--green);}
 .tp-toast.error{border-left-color:var(--red);}
+.tp-toastify{width:min(420px,calc(100vw - 32px));box-sizing:border-box;white-space:normal;line-height:1.45;background:var(--surface)!important;color:var(--text)!important;border:1px solid var(--border);border-left:4px solid var(--blue);box-shadow:0 12px 30px rgba(0,0,0,.18);border-radius:12px;font-family:inherit;font-size:.8rem;font-weight:600;}
+.tp-toastify.success{border-left-color:var(--green);}
+.tp-toastify.error{border-left-color:var(--red);}
 @keyframes tpToastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
 
 /* Responsive */
@@ -815,7 +821,7 @@ td.tp-col-active{background:var(--surface3);}
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m2 7 10 6 10-6"/></svg>
       Continue with Email
     </button>
-    <div class="tp-newline">New parent? <a id="tp-open-signup" role="button" tabindex="0">Create an account</a></div>
+    <div class="tp-newline">New parent? <a id="tp-open-signup" role="button" tabindex="0">Create an account to request admission</a></div>
 
  <button  class="Automations"> <a href="./authorized-parent-admin.html" target="_blank" title="Activate Parent Account" > 
                 <img src="./images/authorized.jpg" class="automationimg" alt="">
@@ -919,7 +925,7 @@ td.tp-col-active{background:var(--surface3);}
       <div class="tp-row2">
         <div class="tp-field">
           <input type="text" id="tp-child-assessment" placeholder=" " autocomplete="off">
-          <label class="tp-float-label" for="tp-child-assessment">Student's Assessment No.</label>
+          <label class="tp-float-label" for="tp-child-assessment">Student's Assessment No. (if known)</label>
         </div>
         <div class="tp-field">
           <input type="text" id="tp-child-grade" placeholder=" " autocomplete="off">
@@ -961,11 +967,15 @@ td.tp-col-active{background:var(--surface3);}
      been approved yet by the school admin in the "Authorized Parents"
      configuration. ── -->
 <div id="tp-pending-screen">
-  <div class="tp-auth-card" style="text-align:center;">
+  <div class="tp-auth-card" id="tp-pending-content" style="text-align:center;">
     <div class="tp-pending-icon" id="tp-pending-icon">⏳</div>
     <div class="tp-heading">Awaiting approval</div>
     <div class="tp-subtitle" id="tp-pending-msg">Your parent account has been created and is waiting for the school admin to approve access. This page will update automatically — no need to refresh — the moment it's approved.</div>
+    <button type="button" class="tp-submit-btn" id="tp-pending-admission-btn" style="margin-bottom:10px;">Request admission for a child</button>
     <button type="button" class="tp-submit-btn" id="tp-pending-back-btn">Sign out</button>
+  </div>
+  <div id="tp-pending-admission" style="display:none;">
+    <button type="button" id="tp-pending-admission-back">← Back to approval status</button>
   </div>
 </div>
 
@@ -979,7 +989,7 @@ td.tp-col-active{background:var(--surface3);}
     </div>
     <div class="tp-field">
       <input type="text" id="tp-verify-child-assessment" placeholder=" " autocomplete="off">
-      <label class="tp-float-label" for="tp-verify-child-assessment">Student's Assessment No.</label>
+      <label class="tp-float-label" for="tp-verify-child-assessment">Student's Assessment No. (if known)</label>
     </div>
     <div class="tp-field">
       <input type="text" id="tp-verify-child-grade" placeholder=" " autocomplete="off">
@@ -1228,12 +1238,12 @@ td.tp-col-active{background:var(--surface3);}
 
               <div class="adm-field-row">
                 <div class="adm-field">
-                  <label>Assessment No:</label>
-                  <input type="text" id="adm-assessmentNo" required>
+                  <label>Assessment No (if known):</label>
+                  <input type="text" id="adm-assessmentNo">
                 </div>
                 <div class="adm-field">
-                  <label>ULI:</label>
-                  <input type="text" id="adm-uli" required>
+                  <label>ULI (if known):</label>
+                  <input type="text" id="adm-uli">
                 </div>
               </div>
 
@@ -1576,10 +1586,23 @@ window._KTP = {
    TOAST
 ══════════════════════════════════════════ */
 function notify(msg, type='info', ms=4200){
+  if(typeof window.Toastify === 'function'){
+    window.Toastify({
+      text: String(msg),
+      duration: ms,
+      gravity: 'bottom',
+      position: 'right',
+      close: true,
+      stopOnFocus: false,
+      escapeMarkup: true,
+      className: 'tp-toastify ' + type
+    }).showToast();
+    return;
+  }
   const wrap = document.getElementById('tp-toast-wrap');
   const el = document.createElement('div');
   el.className = 'tp-toast ' + type;
-  el.innerHTML = msg;
+  el.textContent = msg;
   wrap.appendChild(el);
   setTimeout(()=>{ el.style.transition='opacity .3s'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); }, ms);
 }
@@ -1729,8 +1752,8 @@ document.getElementById('tp-submit-btn').addEventListener('click', async ()=>{
       const childName = document.getElementById('tp-child-name').value.trim();
       const childAssessment = document.getElementById('tp-child-assessment').value.trim();
       const childGrade = document.getElementById('tp-child-grade').value.trim();
-      if(!childName || !childAssessment || !childGrade){
-        throw {code:'custom', message:"Enter your child's full name, Assessment No. and Grade/Class — the admin needs these to verify you before approving."};
+      if(!childName || !childGrade){
+        throw {code:'custom', message:"Enter your child's full name and Grade/Class — provide the Assessment No. if you have it."};
       }
       const fullName = (fname + ' ' + lname).trim() || email.split('@')[0];
 
@@ -1841,7 +1864,12 @@ const viewTitles = {
   inquiries: ['Contact School', 'Send feedback or ask a question'],
   profile: ['Profile', 'Your account details'],
 };
+let admissionReturnView = 'today';
 function showView(name){
+  const activeView = document.querySelector('.tp-view.active');
+  if(name === 'admission' && activeView && activeView.id !== 'view-admission'){
+    admissionReturnView = activeView.id.replace('view-', '');
+  }
   document.querySelectorAll('.tp-view').forEach(v=>v.classList.remove('active'));
   document.getElementById('view-'+name).classList.add('active');
   document.querySelectorAll('.tp-nav-item').forEach(n=>n.classList.toggle('active', n.dataset.view===name));
@@ -2992,16 +3020,16 @@ function renderGradesView(record){
 document.getElementById('gr-download-btn')?.addEventListener('click', async () => {
   const record = activeChildRecord();
   if(!record){
-    if(window.Swal) Swal.fire({ title:'No child linked', text:'Link your child above before downloading a report card.', icon:'info' });
+    notify('Link your child above before downloading a report card.', 'info');
     return;
   }
   if(!window.jspdf){
-    if(window.Swal) Swal.fire({ title:'Still loading', text:'The PDF library is still loading — please try again in a moment.', icon:'info' });
+    notify('The PDF library is still loading — please try again in a moment.', 'info');
     return;
   }
   const history = examHistoryFor(record);
   if(!history.length){
-    if(window.Swal) Swal.fire({ title:'No scores yet', text:'No scores have been published for this child yet.', icon:'info' });
+    notify('No scores have been published for this child yet.', 'info');
     return;
   }
   const btn = document.getElementById('gr-download-btn');
@@ -3568,7 +3596,7 @@ function renderInquiries(list){
         });
         textEl.value = '';
       }catch(err){
-        if(window.Swal) Swal.fire({ title:'Could not send', text:err.message, icon:'error' });
+        notify('Could not send: ' + err.message, 'error');
       }finally{
         btn.disabled = false;
       }
@@ -3600,7 +3628,7 @@ document.getElementById('inq-submit-btn')?.addEventListener('click', async () =>
       timestamp: Date.now()
     });
     textEl.value = '';
-    if(window.Swal) Swal.fire({ title:'Sent', text:'The admin office has received your message.', icon:'success', confirmButtonColor:'#2980b9' });
+    notify('The admin office has received your message.', 'success');
   }catch(err){
     errEl.textContent = "Couldn't send that — please try again.";
   }finally{
@@ -3736,7 +3764,7 @@ function renderTeacherMessages(list){
         });
         textEl.value = '';
       }catch(err){
-        if(window.Swal) Swal.fire({ title:'Could not send', text:err.message, icon:'error' });
+        notify('Could not send: ' + err.message, 'error');
       }finally{
         btn.disabled = false;
       }
@@ -3775,7 +3803,7 @@ document.getElementById('tm-submit-btn')?.addEventListener('click', async () => 
     });
     textEl.value = '';
     sel.value = '';
-    if(window.Swal) Swal.fire({ title:'Sent', text:'Your message has been sent to the teacher.', icon:'success', confirmButtonColor:'#2980b9' });
+    notify('Your message has been sent to the teacher.', 'success');
   }catch(err){
     errEl.textContent = "Couldn't send that — please try again.";
   }finally{
@@ -3790,6 +3818,21 @@ document.getElementById('tm-submit-btn')?.addEventListener('click', async () => 
    this portal only ever shows their own requests back to them.
 ══════════════════════════════════════════ */
 let unsubAdmission = null;
+const admissionView = document.getElementById('view-admission');
+const admissionViewHome = admissionView.parentElement;
+const admissionViewNext = admissionView.nextElementSibling;
+function restoreAdmissionView(){
+  if(admissionView.parentElement !== admissionViewHome){
+    admissionViewHome.insertBefore(admissionView, admissionViewNext);
+  }
+  admissionView.classList.remove('active');
+  document.getElementById('tp-pending-admission').style.display = 'none';
+  document.getElementById('tp-pending-content').style.display = '';
+  document.getElementById('tp-pending-screen').classList.remove('tp-pending-admission-open');
+}
+function stopAdmissionListener(){
+  if(unsubAdmission){ unsubAdmission(); unsubAdmission = null; }
+}
 function startAdmissionListener(){
   if(unsubAdmission) return;
   const user = auth.currentUser;
@@ -3845,7 +3888,7 @@ document.getElementById('adm-submit-btn')?.addEventListener('click', async () =>
   const notes = document.getElementById('adm-notes').value.trim();
   const declared = document.getElementById('adm-declare').checked;
 
-  if(!childName || !assessmentNo || !uli || !dob || !gender || !gradeApplyingFor || !guardianName || !phone){
+  if(!childName || !dob || !gender || !gradeApplyingFor || !guardianName || !phone){
     errEl.textContent = 'Please fill in all required fields marked above.';
     errEl.classList.add('on');
     return;
@@ -3861,22 +3904,30 @@ document.getElementById('adm-submit-btn')?.addEventListener('click', async () =>
   const originalLabel = btn.innerHTML;
   btn.innerHTML = 'Submitting…';
   try{
-    await push(ref(db, 'admissionRequests'), {
-      childName, assessmentNo, uli, dob, gender, gradeApplyingFor, prevSchool,
-      guardianName, relationship, phone,
-      email: email || user.email || '',
-      address, notes,
-      parentUid: user.uid,
-      parentEmail: user.email || '',
-      status: 'pending',
-      timestamp: Date.now()
-    });
+    try{
+      await push(ref(db, 'admissionRequests'), {
+        childName, assessmentNo, uli, dob, gender, gradeApplyingFor, prevSchool,
+        guardianName, relationship, phone,
+        email: email || user.email || '',
+        address, notes,
+        parentUid: user.uid,
+        parentEmail: user.email || '',
+        status: 'pending',
+        timestamp: Date.now()
+      });
+    }catch(err){
+      errEl.textContent = "Couldn't submit that — please try again.";
+      errEl.classList.add('on');
+      return;
+    }
+
     document.getElementById('admForm').reset();
-    if(window.Swal) Swal.fire({ title:'Request submitted', text:'The admin office has received your admission request and will be in touch.', icon:'success', confirmButtonColor:'#8B6914' });
-    else notify('Admission request submitted.', 'success');
-  }catch(err){
-    errEl.textContent = "Couldn't submit that — please try again.";
-    errEl.classList.add('on');
+    const contactEmail = email || user.email || '';
+    const contact = contactEmail ? `${phone} or ${contactEmail}` : phone;
+    const successMessage = `The request for ${childName} (${gradeApplyingFor}) has been received. This is not an admission offer. The school office will contact ${guardianName} at ${contact} after review.`;
+    notify(successMessage, 'success', 6000);
+    await new Promise(resolve=>setTimeout(resolve, 6000));
+    closeAdmissionForm();
   }finally{
     btn.disabled = false;
     btn.innerHTML = originalLabel;
@@ -3913,16 +3964,20 @@ async function requestParentAuthorization(email, name, source, details){
 let showingPendingScreen = false;
 function showPendingScreen(msg, icon){
   showingPendingScreen = true;
+  restoreAdmissionView();
+  stopAdmissionListener();
   document.getElementById('tp-shell').style.display = 'none';
   document.getElementById('tp-auth-screen').style.display = 'none';
   document.querySelector('.tp-theme-toggle').style.display = 'flex';
   document.getElementById('tp-pending-icon').textContent = icon || '⏳';
   document.getElementById('tp-pending-msg').textContent = msg ||
     "Your parent account has been created and is waiting for the school admin to approve access. This page will update automatically — no need to refresh — the moment it's approved.";
+  document.getElementById('tp-pending-admission-btn').style.display = auth.currentUser ? '' : 'none';
   document.getElementById('tp-pending-screen').style.display = 'flex';
 }
 function hidePendingScreen(){
   showingPendingScreen = false;
+  restoreAdmissionView();
   document.getElementById('tp-pending-screen').style.display = 'none';
 }
 
@@ -3973,11 +4028,31 @@ function startAuthorizationWatch(email, uid){
 
 document.getElementById('tp-pending-back-btn').addEventListener('click', async ()=>{
   stopAuthorizationWatch();
+  stopAdmissionListener();
   try{ await signOut(auth); }catch(e){}
   hidePendingScreen();
   document.getElementById('tp-auth-screen').style.display = 'flex';
   setMode('signin');
 });
+document.getElementById('tp-pending-admission-btn').addEventListener('click', ()=>{
+  if(!auth.currentUser) return;
+  const pendingContent = document.getElementById('tp-pending-content');
+  const pendingAdmission = document.getElementById('tp-pending-admission');
+  pendingContent.style.display = 'none';
+  pendingAdmission.style.display = 'block';
+  document.getElementById('tp-pending-screen').classList.add('tp-pending-admission-open');
+  pendingAdmission.appendChild(admissionView);
+  admissionView.classList.add('active');
+  startAdmissionListener();
+});
+document.getElementById('tp-pending-admission-back').addEventListener('click', restoreAdmissionView);
+function closeAdmissionForm(){
+  if(admissionView.parentElement === document.getElementById('tp-pending-admission')){
+    restoreAdmissionView();
+  }else{
+    showView(admissionReturnView);
+  }
+}
 
 /* Google sign-in — same authorization + profile flow is finished in onAuthStateChanged below */
 const googleBtn = document.getElementById('tp-google-btn');
@@ -4017,8 +4092,8 @@ function askChildVerification(){
       const childName = nameEl.value.trim();
       const childAssessment = assessEl.value.trim();
       const childGrade = gradeEl.value.trim();
-      if(!childName || !childAssessment || !childGrade){
-        errEl.textContent = "Please fill in all three fields — the admin needs these to verify you.";
+      if(!childName || !childGrade){
+        errEl.textContent = "Please fill in the student's name and grade. The Assessment No. is optional if not yet assigned.";
         errEl.classList.add('on');
         return;
       }
@@ -4058,6 +4133,7 @@ function exitApprovedApp(){
   if(unsubAnnouncements){ unsubAnnouncements(); unsubAnnouncements = null; }
   if(unsubCalendar){ unsubCalendar(); unsubCalendar = null; }
   if(unsubTeacherMessages){ unsubTeacherMessages(); unsubTeacherMessages = null; }
+  stopAdmissionListener();
   document.getElementById('tp-shell').style.display = 'none';
 }
 
@@ -4152,8 +4228,8 @@ document.getElementById('bg-sync-enable-btn')?.addEventListener('click', async (
   if(ok){
     await pushFreshTokenToServiceWorker(auth.currentUser);
     refreshBgSyncCard();
-  } else if(window.Swal){
-    Swal.fire({ title:'Could not enable', text:'Your browser did not allow background checks to be turned on.', icon:'info' });
+  } else {
+    notify('Your browser did not allow background checks to be turned on.', 'info');
   }
 });
 
@@ -4387,8 +4463,7 @@ function hcpRenderOnFile(ch, mir, st){
         submittedAs: (currentProfile && currentProfile.relationship) || 'Parent',
         status:'pending', submittedAt: Date.now(), confirmOnly:true, reviewedAt:null, reviewedBy:null, rejectReason:null, data:null
       });
-      if(window.Swal) Swal.fire({ title:'Thank you', text:'You confirmed the details on file. The school will mark them verified.', icon:'success', confirmButtonColor:'#2980b9' });
-      else notify('Confirmed. Thank you.','success');
+      notify('You confirmed the details on file. The school will mark them verified.', 'success');
     }catch(e){ btn.disabled = false; notify("Couldn't send that — please try again.",'error'); }
   };
 }
@@ -4478,8 +4553,7 @@ document.getElementById('hcp-submit').addEventListener('click', async ()=>{
       data
     });
     _hcpDirty = false; _hcpShowForm = false;
-    if(window.Swal) Swal.fire({ title:'Sent to school', text:'Thank you. The class teacher will review your details and they will show as verified once approved.', icon:'success', confirmButtonColor:'#2980b9' });
-    else notify('Sent to school for review.', 'success');
+    notify('Thank you. The class teacher will review your details and they will show as verified once approved.', 'success');
   }catch(err){
     fail("Couldn't send that — please check your connection and try again.");
   }finally{ btn.disabled = false; btn.innerHTML = label; }
