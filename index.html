@@ -1483,6 +1483,17 @@ td.tp-col-active{background:var(--surface3);}
               <select id="hcp-primary"><option value="">Select</option><option value="Father">Father</option><option value="Mother">Mother</option><option value="Guardian">Guardian</option><option value="Home">Home / emergency number</option></select></div>
             <div class="tp-pf-field full"><label>Notes for the school (best time to call, alternative contact…)</label><textarea id="hcp-note" rows="2" maxlength="300"></textarea></div>
           </div></div>
+          <div class="tp-card hcp-sec"><h4>🆘 Emergency contact &amp; preferences</h4>
+            <div class="hcp-hint">Optional. Someone else the school can call if it cannot reach you, and how you would like to be contacted. Even if you choose “call only”, the school may still reach you directly in an emergency.</div>
+            <div class="hcp-grid">
+              <div class="tp-pf-field full"><label>Emergency contact — full name</label><input type="text" id="hcp-ecn" autocomplete="off"></div>
+              <div class="tp-pf-field"><label>Emergency contact — phone</label><input type="tel" id="hcp-ecp" autocomplete="off" placeholder="e.g. 0722 345 678"></div>
+              <div class="tp-pf-field"><label>Relationship to the child</label><input type="text" id="hcp-ecr" list="hcp-rels" autocomplete="off" placeholder="e.g. Aunt, Neighbour"></div>
+              <div class="tp-pf-field"><label>Preferred language for messages</label><select id="hcp-lang"><option value="">No change</option><option value="English">English</option><option value="Kiswahili">Kiswahili</option><option value="Both">Both</option></select></div>
+              <div class="tp-pf-field"><label>School messages (SMS, WhatsApp, portal notices)</label><select id="hcp-optout"><option value="">No change</option><option value="No">Yes, the school may message me</option><option value="Yes">Please call only — do not message me</option></select></div>
+              <div class="tp-pf-field full"><label>Anyone who must NOT collect my child (optional)</label><textarea id="hcp-restrict" rows="2" maxlength="200" placeholder="Name and reason, e.g. court order. The school will contact you to confirm before applying this."></textarea></div>
+            </div>
+          </div>
           <div class="tp-card hcp-sec"><h4>🚸 People allowed to collect your child</h4>
             <div class="hcp-hint">Add anyone besides the parents who may pick the child up (up to 5). They will be asked for their National ID at the gate.</div>
             <div id="hcp-pk-list"></div>
@@ -5199,9 +5210,11 @@ function hcpRenderBanner(ch){
 
 function hcpFillForm(d, sub){
   d = d || {};
-  ['fn','fp','fid','mn','mp','mid','gn','gp','gid','bc','dob','home','note'].forEach(k=>{ const el=document.getElementById('hcp-'+k); if(el) el.value = d[k]||''; });
+  ['fn','fp','fid','mn','mp','mid','gn','gp','gid','bc','dob','home','note','ecn','ecp','ecr','restrict'].forEach(k=>{ const el=document.getElementById('hcp-'+k); if(el) el.value = d[k]||''; });
   { const de=document.getElementById('hcp-dob'); if(de) de.max = new Date().toLocaleDateString('en-CA'); }
   document.getElementById('hcp-primary').value = d.primary || '';
+  document.getElementById('hcp-lang').value = d.lang || '';
+  document.getElementById('hcp-optout').value = d.optout || '';
   document.getElementById('hcp-me').value = (sub && sub.submittedAs) || 'Mother';
   _hcpPk = Object.values(d.pickup||{}).map(p=>({name:p.name||'',rel:p.rel||'',phone:p.phone||'',nid:p.nid||''}));
   hcpRenderPk();
@@ -5235,9 +5248,12 @@ document.getElementById('hcp-submit').addEventListener('click', async ()=>{
   const ch = _hcpChild(); if(!ch || !ch.asm) return fail('Link your child first.');
   const v = id => document.getElementById('hcp-'+id).value.trim();
   const data = { fn:v('fn'), fp:_hcpNormPhone(v('fp')), fid:v('fid'), mn:v('mn'), mp:_hcpNormPhone(v('mp')), mid:v('mid'),
-                 gn:v('gn'), gp:_hcpNormPhone(v('gp')), gid:v('gid'), bc:v('bc'), dob:v('dob'), home:_hcpNormPhone(v('home')), primary:v('primary'), note:v('note') };
+                 gn:v('gn'), gp:_hcpNormPhone(v('gp')), gid:v('gid'), bc:v('bc'), dob:v('dob'), home:_hcpNormPhone(v('home')), primary:v('primary'), note:v('note'),
+                 ecn:v('ecn'), ecp:_hcpNormPhone(v('ecp')), ecr:v('ecr'), lang:v('lang'), optout:v('optout'), restrict:v('restrict') };
   if(data.dob){ const a=_hcpAge(data.dob); if(!a || a.y>25) return fail('Please check the child’s date of birth.'); }
-  for(const k of ['fp','mp','gp','home']) if(data[k] && !_hcpPhoneOk(data[k])) return fail('Please check the phone number you entered ('+({fp:'Father',mp:'Mother',gp:'Guardian',home:'Home'})[k]+').');
+  for(const k of ['fp','mp','gp','home','ecp']) if(data[k] && !_hcpPhoneOk(data[k])) return fail('Please check the phone number you entered ('+({fp:'Father',mp:'Mother',gp:'Guardian',home:'Home',ecp:'Emergency contact'})[k]+').');
+  if(data.ecp && !data.ecn) return fail('Please add the emergency contact’s name.');
+  if(data.ecn && !data.ecp) return fail('Please add the emergency contact’s phone number.');
   for(const k of ['fid','mid','gid','bc']) if(data[k] && !_hcpIdOk(data[k])) return fail('Please check the '+({fid:'Father’s ID',mid:'Mother’s ID',gid:'Guardian’s ID',bc:'birth certificate'})[k]+' number — use letters, numbers, - or / only (4–20 characters).');
   const _mir = _hcpView[ch.key], _onFile = !!(_mir && !_mir.empty);
   if(!_onFile && !(data.fp||data.mp||data.gp||data.home)) return fail('Please give at least one phone number the school can reach you on.');
