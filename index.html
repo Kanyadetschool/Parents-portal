@@ -2335,13 +2335,15 @@ document.getElementById('pf-save-btn').addEventListener('click', async ()=>{
 /* ══════════════════════════════════════════
    LINK A CHILD — validated against the real Realtime-DB student records
 ══════════════════════════════════════════ */
+// Same learner whether typed 2026/001, 2026-001 or 2026001 (mirrors enrollmentMatchKey in js/enrollment-core.js).
+function asmKey(v){ const s = String(v == null ? '' : v).trim(); return s.toLowerCase().replace(/[^a-z0-9]/g, '') || s.toLowerCase(); }
 function findStudentRecord(idInput, nameInput){
-  const idVal = idInput.trim().toLowerCase();
+  const idVal = asmKey(idInput);
   const name = nameInput.trim().toLowerCase();
   for(const [key, r] of Object.entries(allStudentRecords)){
     if(!r) continue;
     const recName = (r['Official Student Name']||'').toString().trim().toLowerCase();
-    const recAssessment = (r['Assessment No']||'').toString().trim().toLowerCase();
+    const recAssessment = asmKey(r['Assessment No']);
     if(recAssessment && recAssessment === idVal && recName.includes(name)) return { key, ...r };
   }
   return null;
@@ -2504,7 +2506,7 @@ async function renderMultiChildSummary(){
     let avg = null, rate = null;
     if(record){
       const subs = subjectEntries(record);
-      if(subs.length) avg = subs.reduce((a,b)=>a+b.score,0)/subs.length;
+      if(subs.length) avg = parseFloat((subs.reduce((a,b)=>a+b.score,0)/subs.length).toFixed(1));
       try{
         const entries = await fetchAttendanceEntries(record);
         if(entries.length){
@@ -2568,11 +2570,12 @@ function activeChildRecord(){
   return r ? { key: activeChildKey, ...r } : null;
 }
 // Fields on a student record that are metadata, not subjects
-const NON_SUBJECT_FIELDS = new Set(['Official Student Name','UPI','Assessment No','Gender','Grade','Term','Class','key','Closing Date','Opening Date']);
+// Must match META_KEYS in Results-portal.html — Position, Total, Average, Points, Year, Stream… are numbers but NOT subject scores.
+const NON_SUBJECT_FIELDS = new Set(['id','key','firebaseKey','UPI','Term','Grade','Class','Gender','ULI','Official Student Name','Assessment No','Position','Stream','Year','School','Remarks','Class Teacher','Opening Date','Closing Date','Total','Average','Points','Level']);
 function subjectEntries(record){
   if(!record) return [];
   return Object.entries(record)
-    .filter(([k,v]) => !NON_SUBJECT_FIELDS.has(k) && v !== null && v !== undefined && v !== '' && !isNaN(parseFloat(v)))
+    .filter(([k,v]) => !NON_SUBJECT_FIELDS.has(k) && !k.startsWith('_') && v !== null && v !== undefined && v !== '' && !isNaN(parseFloat(v)))
     .map(([k,v]) => ({ subject:k, score:parseFloat(v) }));
 }
 function classmatesFor(record){
@@ -2595,13 +2598,13 @@ function classAverageFor(subject, record){
 // on the linked record.
 function examHistoryFor(record){
   if(!record) return [];
-  const assessment = (record['Assessment No']||'').toString().trim().toLowerCase();
+  const assessment = asmKey(record['Assessment No']);
   const name = (record['Official Student Name']||'').toString().trim().toLowerCase();
   const matches = Object.entries(allStudentRecords)
     .filter(([k,r]) => {
       if(!r) return false;
       if(assessment){
-        return (r['Assessment No']||'').toString().trim().toLowerCase() === assessment;
+        return asmKey(r['Assessment No']) === assessment;
       }
       return (r['Official Student Name']||'').toString().trim().toLowerCase() === name;
     })
@@ -2811,7 +2814,7 @@ function renderScoreTrend(record){
   const points = history
     .map(rec => {
       const subs = subjectEntries(rec);
-      const avg = subs.length ? subs.reduce((a,b)=>a+b.score,0)/subs.length : null;
+      const avg = subs.length ? parseFloat((subs.reduce((a,b)=>a+b.score,0)/subs.length).toFixed(1)) : null;
       return { key: rec.key, label: rec['Grade'] || 'Exam', avg, rec };
     })
     .filter(p => p.avg !== null);
@@ -2940,11 +2943,11 @@ function computeClassRank(examRec){
   const mates = classmatesFor(examRec)
     .map(m => {
       const subs = subjectEntries(m);
-      return { key: m.key, avg: subs.length ? subs.reduce((a,b)=>a+b.score,0)/subs.length : null };
+      return { key: m.key, avg: subs.length ? parseFloat((subs.reduce((a,b)=>a+b.score,0)/subs.length).toFixed(1)) : null };
     })
     .filter(m => m.avg !== null);
   const mySubs = subjectEntries(examRec);
-  const myAvg = mySubs.length ? mySubs.reduce((a,b)=>a+b.score,0)/mySubs.length : null;
+  const myAvg = mySubs.length ? parseFloat((mySubs.reduce((a,b)=>a+b.score,0)/mySubs.length).toFixed(1)) : null;
   if(myAvg === null || !mates.length) return null;
   const total = mates.length;
   const rank = 1 + mates.filter(m => m.avg > myAvg).length;
@@ -2957,7 +2960,7 @@ function computeClassRank(examRec){
 function computeConsistency(examRec){
   const subs = subjectEntries(examRec);
   if(subs.length < 2) return null;
-  const avg = subs.reduce((a,b)=>a+b.score,0)/subs.length;
+  const avg = parseFloat((subs.reduce((a,b)=>a+b.score,0)/subs.length).toFixed(1));
   const variance = subs.reduce((a,b)=>a + Math.pow(b.score - avg, 2), 0) / subs.length;
   const sd = Math.sqrt(variance);
   if(sd < 8)  return { sd, label: 'Very steady',  color: 'var(--green-dk)' };
@@ -2967,7 +2970,7 @@ function computeConsistency(examRec){
 
 function renderStatsAndBars(examRec){
   const subs = subjectEntries(examRec);
-  const avg = subs.length ? subs.reduce((a,b)=>a+b.score,0)/subs.length : null;
+  const avg = subs.length ? parseFloat((subs.reduce((a,b)=>a+b.score,0)/subs.length).toFixed(1)) : null;
   const best = subs.length ? subs.reduce((a,b)=> b.score > a.score ? b : a) : null;
 
   document.getElementById('stat-avg').textContent = avg !== null ? avg.toFixed(1) : '—';
@@ -3206,7 +3209,7 @@ document.getElementById('gr-download-btn')?.addEventListener('click', async () =
       const classAvg = classAverageFor(s.subject, rec);
       return [s.subject, String(s.score), classAvg !== null ? classAvg.toFixed(1) : '—', band.label];
     });
-    const avg = subs.length ? (subs.reduce((a,b)=>a+b.score,0)/subs.length) : null;
+    const avg = subs.length ? (parseFloat((subs.reduce((a,b)=>a+b.score,0)/subs.length).toFixed(1))) : null;
 
     if(doc.autoTable){
       doc.autoTable({
