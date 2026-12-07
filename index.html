@@ -406,6 +406,8 @@ body.em-lock{overflow:hidden}
 .tp-bell-sec-title:first-child{margin-top:0;}
 .tp-bell-item{padding:8px 0;border-top:1px solid var(--border);}
 .tp-bell-item:first-of-type{border-top:none;}
+.tp-bell-item[data-bell-view],.tp-bell-empty[data-bell-view]{border-radius:8px;transition:background .15s;}
+.tp-bell-item[data-bell-view]:hover,.tp-bell-empty[data-bell-view]:hover{background:var(--surface2);}
 .tp-bell-item-title{font-size:.78rem;font-weight:700;color:var(--text);}
 .tp-bell-item-sub{font-size:.7rem;color:var(--text2);margin-top:2px;}
 .tp-bell-empty{font-size:.76rem;color:var(--text2);padding:8px 0;}
@@ -3649,7 +3651,7 @@ function renderBellPanel(){
   let html = '';
   if(unreadReplies.length){
     html += '<div class="tp-bell-sec-title">New replies</div>';
-    html += unreadReplies.map(r => `<div class="tp-bell-item"><div class="tp-bell-item-title">${escapeHtml(r.from)} replied</div><div class="tp-bell-item-sub">${escapeHtml((r.f.message||'').slice(0,60))}${(r.f.message||'').length>60?'…':''} · ${new Date(r.when).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div></div>`).join('');
+    html += unreadReplies.map(r => `<div class="tp-bell-item" data-bell-view="${r.view}" style="cursor:pointer;"><div class="tp-bell-item-title">${escapeHtml(r.from)} replied</div><div class="tp-bell-item-sub">${escapeHtml((r.f.message||'').slice(0,60))}${(r.f.message||'').length>60?'…':''} · ${new Date(r.when).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div></div>`).join('');
   }
   if(typeof hcpNotices === 'function'){
     const ns = hcpNotices().slice(0,4);
@@ -3660,12 +3662,12 @@ function renderBellPanel(){
   }
   html += '<div class="tp-bell-sec-title">Recent announcements</div>';
   html += recentAnnouncements.length
-    ? recentAnnouncements.map(a => `<div class="tp-bell-item"><div class="tp-bell-item-title">${escapeHtml(a.title||'Untitled')}</div><div class="tp-bell-item-sub">${escapeHtml((a.message||'').slice(0,60))}${(a.message||'').length>60?'…':''}</div></div>`).join('')
-    : '<div class="tp-bell-empty">Nothing posted yet.</div>';
+    ? recentAnnouncements.map(a => `<div class="tp-bell-item" data-bell-view="announcements" style="cursor:pointer;"><div class="tp-bell-item-title">${escapeHtml(a.title||'Untitled')}</div><div class="tp-bell-item-sub">${escapeHtml((a.message||'').slice(0,60))}${(a.message||'').length>60?'…':''}</div></div>`).join('')
+    : '<div class="tp-bell-empty" data-bell-view="announcements" style="cursor:pointer;">Nothing posted yet.</div>';
   html += '<div class="tp-bell-sec-title">Upcoming on the calendar</div>';
   html += upcomingEvents.length
-    ? upcomingEvents.map(ev => { const meta = CAL_TYPE_META[ev.type] || CAL_TYPE_META.event; const d = new Date(ev.date+'T00:00:00'); return `<div class="tp-bell-item"><div class="tp-bell-item-title">${meta.icon} ${escapeHtml(ev.title||'Untitled')}</div><div class="tp-bell-item-sub">${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div></div>`; }).join('')
-    : '<div class="tp-bell-empty">No upcoming events.</div>';
+    ? upcomingEvents.map(ev => { const meta = CAL_TYPE_META[ev.type] || CAL_TYPE_META.event; const d = new Date(ev.date+'T00:00:00'); return `<div class="tp-bell-item" data-bell-view="calendar" style="cursor:pointer;"><div class="tp-bell-item-title">${meta.icon} ${escapeHtml(ev.title||'Untitled')}</div><div class="tp-bell-item-sub">${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div></div>`; }).join('')
+    : '<div class="tp-bell-empty" data-bell-view="calendar" style="cursor:pointer;">No upcoming events.</div>';
   panel.innerHTML = html;
 }
 document.getElementById('tp-bell-btn').addEventListener('click', (e) => {
