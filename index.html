@@ -734,6 +734,11 @@ td.tp-col-active{background:var(--surface3);}
   .adm-receipt{padding:20px 16px;}
   .adm-receipt-grid{grid-template-columns:1fr;}
 }
+.legal-foot{font-size:.72rem;color:#667;margin:1rem 0 0;text-align:center;line-height:1.7}
+.legal-foot a{color:#1a5276;font-weight:700;cursor:pointer;text-decoration:none}
+.legal-consent{display:flex;gap:8px;align-items:flex-start;font-size:.76rem;color:#556;line-height:1.4;margin:0 0 .75rem;text-align:left}
+.legal-consent input{margin-top:2px;flex:none}
+.legal-consent a{color:#1a5276;font-weight:700;cursor:pointer}
 </style>
 <style id="hcp-styles">
 .hcp-child{padding:16px 18px;margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
@@ -855,6 +860,7 @@ td.tp-col-active{background:var(--surface3);}
 
     <div class="tp-err" id="tp-card-err" role="alert"></div>
 
+    <label class="legal-consent" id="legal-consent-google-wrap"><input type="checkbox" id="legal-consent-google"><span>I have read the <a onclick="showLegal('privacy');return false">Privacy notice</a> and <a onclick="showLegal('terms');return false">Terms of use</a>.</span></label>
     <button type="button" class="tp-oauth-btn" id="tp-google-btn">
       <svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.36-8.16 2.36-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
       <span id="tp-google-btn-label">Continue with Google</span>
@@ -866,6 +872,7 @@ td.tp-col-active{background:var(--surface3);}
       Continue with Email
     </button>
     <div class="tp-newline">New parent? <a id="tp-open-signup" role="button" tabindex="0">Create an account to request admission</a></div>
+    <div class="legal-foot"><a onclick="showLegal('privacy');return false">Privacy notice</a> · <a onclick="showLegal('terms');return false">Terms of use</a> · <a onclick="showLegal('storage');return false">Device storage</a><br>© <span class="legal-year"></span> Kanyadet Primary &amp; Junior School</div>
 
  <button  class="Automations"> <a href="./authorized-parent-admin.html" target="_blank" title="Activate Parent Account" > 
                 <img src="./images/authorized.jpg" class="automationimg" alt="">
@@ -996,6 +1003,7 @@ td.tp-col-active{background:var(--surface3);}
       <label class="tp-float-label" for="tp-confirm">Confirm password</label><button type="button" class="em-eye" aria-label="Show password" aria-pressed="false"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/></svg></button>
     </div>
 
+    <label class="legal-consent" id="tp-consent-wrap" style="display:none"><input type="checkbox" id="tp-consent"><span>I have read the <a onclick="showLegal('privacy');return false">Privacy notice</a> and <a onclick="showLegal('terms');return false">Terms of use</a>.</span></label>
     <button type="button" class="tp-submit-btn" id="tp-submit-btn">Sign In</button>
 
     <div class="tp-switch-line" id="tp-forgot-line">
@@ -1843,6 +1851,7 @@ function setMode(m){
   els.heading.textContent = signup ? 'Create Parent Account' : 'Parent Sign In';
   els.subtitle.textContent = signup ? 'Set up access to your child\'s school updates' : 'See your child\'s grades, attendance and school updates';
   els.submitBtn.textContent = signup ? 'Create Account' : 'Sign In';
+  const cw = document.getElementById('tp-consent-wrap'); if(cw) cw.style.display = (signup && !_legalAccepted()) ? '' : 'none';
 }
 els.tabSignin.addEventListener('click', ()=>setMode('signin'));
 els.tabSignup.addEventListener('click', ()=>setMode('signup'));
@@ -1889,6 +1898,7 @@ document.getElementById('tp-submit-btn').addEventListener('click', async ()=>{
 
   try{
     if(mode === 'signup'){
+      _legalGate('tp-consent', function(m){ throw {code:'custom', message:m}; });
       const confirm = document.getElementById('tp-confirm').value;
       if(pass !== confirm){ throw {code:'custom', message:'Passwords do not match.'}; }
       if(pass.length < 6){ throw {code:'custom', message:'Password must be at least 6 characters.'}; }
@@ -4783,6 +4793,7 @@ const googleBtn = document.getElementById('tp-google-btn');
 const googleBtnLabel = document.getElementById('tp-google-btn-label');
 googleBtn.addEventListener('click', async ()=>{
   els.err.classList.remove('on'); document.getElementById('tp-card-err').classList.remove('on');
+  if(!_legalGate('legal-consent-google', showErr)) return;
   googleBtn.disabled = true;
   googleBtnLabel.textContent = 'Connecting…';
   try{
@@ -5613,6 +5624,130 @@ function annUnreadCount(){
 }
 function annMarkSeen(){ try{ localStorage.setItem(_annSeenKey(), String(Date.now())); }catch(e){} }
 document.querySelector('.tp-nav-item[data-view="announcements"]').addEventListener('click', ()=>{ annMarkSeen(); if(typeof renderBellPanel==='function') renderBellPanel(); });
+</script>
+<script>
+/* ── Legal notices: Privacy notice, Terms of use, Device storage (English / Kiswahili) ── */
+(function(){
+  var SCHOOL = 'Kanyadet Primary & Junior School', VER = 'Version 1 · December 2026';
+  var D = {
+    privacy:{
+      en:{ t:'Privacy notice', items:[
+        ['What we keep','Learners’ names, admission/assessment numbers, class, scores and report cards; teachers’ names, emails and sign-in records.'],
+        ['Why','To record, calculate and report assessment (CBC) results to the school and learners’ families.'],
+        ['Who can see it','Signed-in, authorised teachers and administrators, for their own classes. Parents see only their own child. Learners see only their own results, using the code on their slip.'],
+        ['How it is protected','Sign-in is required, access depends on role, and admin activity is logged. Cached profile data is removed from the device when you sign out. On a shared computer, always sign out.'],
+        ['Your rights','Under the Kenya Data Protection Act, 2019, you may ask to see, correct or delete data about you or your child. Contact the Head Teacher or the school office.']
+      ]},
+      sw:{ t:'Taarifa ya Faragha', items:[
+        ['Tunachohifadhi','Majina ya wanafunzi, nambari za usajili/tathmini, darasa, alama na kadi za ripoti; majina ya walimu, barua pepe na rekodi za kuingia.'],
+        ['Kwa nini','Kurekodi, kukokotoa na kuripoti matokeo ya tathmini (CBC) kwa shule na familia za wanafunzi.'],
+        ['Nani anaweza kuona','Walimu na wasimamizi walioidhinishwa waliojiunga, kwa madarasa yao pekee. Wazazi huona mtoto wao pekee. Wanafunzi huona matokeo yao pekee, kwa kutumia msimbo ulio kwenye karatasi yao.'],
+        ['Jinsi inavyolindwa','Kuingia kunahitajika, ufikiaji unategemea jukumu, na shughuli za wasimamizi zinarekodiwa. Data ya wasifu iliyohifadhiwa kwenye kifaa huondolewa unapotoka. Kwenye kompyuta ya pamoja, hakikisha umetoka (sign out).'],
+        ['Haki zako','Chini ya Sheria ya Ulinzi wa Data ya Kenya, 2019, unaweza kuomba kuona, kusahihisha au kufuta data yako au ya mtoto wako. Wasiliana na Mwalimu Mkuu au ofisi ya shule.']
+      ]}
+    },
+    terms:{
+      en:{ t:'Terms of use', items:[
+        ['Who may use the portal','Authorised staff of the school, approved parents, and learners using the code issued to them. The school may refuse or remove access at any time.'],
+        ['Your account','Keep your password, PIN or access code private. Do not let anyone else use your account or your signed-in device. Sign out on shared computers. Tell the Head Teacher at once if you think your account or code has been misused.'],
+        ['Acceptable use','Use the portal only for school work: recording, checking and reading assessment results. Do not try to see data you are not allowed to see, change another person’s records, bypass security, or upload harmful or unlawful material.'],
+        ['Learner data is confidential','Names, scores, photos and reports must not be shared outside school duties, posted online or sent to groups. Keep downloads and printouts safe and destroy them when no longer needed.'],
+        ['Monitoring','Sign-ins and changes to records are logged so mistakes can be traced and the portal kept safe.'],
+        ['Misuse and changes','Misuse may lead to loss of access and school disciplinary action. The school may update these terms; continuing to use the portal means you accept the update.']
+      ]},
+      sw:{ t:'Masharti ya Matumizi', items:[
+        ['Nani anaweza kutumia','Wafanyakazi walioidhinishwa wa shule, wazazi walioidhinishwa, na wanafunzi wanaotumia msimbo waliopewa. Shule inaweza kukataa au kuondoa ufikiaji wakati wowote.'],
+        ['Akaunti yako','Weka siri nenosiri, PIN au msimbo wako wa ufikiaji. Usimruhusu mtu mwingine kutumia akaunti yako au kifaa ulichoingia. Toka (sign out) kwenye kompyuta za pamoja. Mjulishe Mwalimu Mkuu mara moja ukidhani akaunti au msimbo wako umetumiwa vibaya.'],
+        ['Matumizi yanayokubalika','Tumia tovuti kwa kazi za shule pekee: kurekodi, kukagua na kusoma matokeo ya tathmini. Usijaribu kuona data usiyoruhusiwa kuona, kubadilisha rekodi za mtu mwingine, kukwepa usalama, wala kupakia vitu hatari au visivyo halali.'],
+        ['Data ya wanafunzi ni siri','Majina, alama, picha na ripoti havipaswi kushirikiwa nje ya kazi za shule, kuwekwa mtandaoni au kutumwa kwenye makundi. Hifadhi nakala zilizopakuliwa au kuchapishwa mahali salama na ziharibu ukiacha kuzihitaji.'],
+        ['Ufuatiliaji','Kuingia na mabadiliko ya rekodi hurekodiwa ili makosa yafuatiliwe na tovuti iwe salama.'],
+        ['Matumizi mabaya na mabadiliko','Matumizi mabaya yanaweza kusababisha kupoteza ufikiaji na hatua za kinidhamu za shule. Shule inaweza kusasisha masharti haya; ukiendelea kutumia tovuti, umekubali masasisho.']
+      ]}
+    },
+    storage:{
+      en:{ t:'Device storage (cookies)', items:[
+        ['No advertising or tracking','This portal does not use advertising or tracking cookies.'],
+        ['What is stored on your device','Your sign-in and security settings (for example device unlock), display preferences such as theme, saved copies of results and profile data so pages load faster on slow internet, and scores you have entered but not yet synced.'],
+        ['Google Firebase','Our sign-in and database provider, Google Firebase, may keep its own sign-in data in your browser so you stay signed in.'],
+        ['Shared computers','Saved teacher profile data is removed when you sign out. Always sign out on a shared computer.'],
+        ['How to clear it','In your browser settings, clear site data for this website. You will be signed out, and any scores not yet synced will be lost.']
+      ]},
+      sw:{ t:'Hifadhi ya Kifaa (cookies)', items:[
+        ['Hakuna matangazo wala ufuatiliaji','Tovuti hii haitumii cookies za matangazo au za kufuatilia watumiaji.'],
+        ['Kinachohifadhiwa kwenye kifaa chako','Mipangilio ya kuingia na usalama (kwa mfano kufungua kwa alama ya kidole), mapendeleo ya mwonekano kama mandhari, nakala za matokeo na data ya wasifu ili kurasa zifunguke haraka mtandao ukiwa polepole, na alama ulizoingiza ambazo bado hazijatumwa.'],
+        ['Google Firebase','Mtoa huduma wetu wa kuingia na hifadhidata, Google Firebase, anaweza kuhifadhi data yake ya kuingia kwenye kivinjari chako ili uendelee kuwa umeingia.'],
+        ['Kompyuta za pamoja','Data ya wasifu wa mwalimu iliyohifadhiwa huondolewa unapotoka. Hakikisha umetoka kwenye kompyuta ya pamoja.'],
+        ['Jinsi ya kufuta','Kwenye mipangilio ya kivinjari chako, futa data ya tovuti hii. Utatolewa, na alama ambazo hazijatumwa zitapotea.']
+      ]}
+    }
+  };
+  var LBL = {
+    en:{ close:'Close', other:'Kiswahili', tabs:{ privacy:'Privacy', terms:'Terms of use', storage:'Device storage' } },
+    sw:{ close:'Funga', other:'English', tabs:{ privacy:'Faragha', terms:'Masharti', storage:'Hifadhi ya kifaa' } }
+  };
+  function esc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function ensureStyle(){
+    if(document.getElementById('legal-style')) return;
+    var st=document.createElement('style'); st.id='legal-style';
+    st.textContent='#legal-modal,#codehelp-modal{align-items:flex-end!important}@media(min-width:600px){#legal-modal,#codehelp-modal{align-items:center!important}}'
+      +'.legal-sheet{background:var(--surface,#fff);color:var(--text,#1b2733);width:100%;max-width:520px;max-height:86vh;overflow:auto;border-radius:18px 18px 0 0;padding:8px 16px 16px;box-shadow:0 -10px 40px rgba(0,0,0,.35);font-size:14px;line-height:1.5;text-align:left;animation:legalUp .28s ease-out}'
+      +'@media(min-width:600px){.legal-sheet{border-radius:14px;padding:12px 18px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}}'
+      +'.legal-grip{width:42px;height:4px;border-radius:2px;background:rgba(120,120,120,.4);margin:2px auto 10px}@media(min-width:600px){.legal-grip{display:none}}'
+      +'@keyframes legalUp{from{transform:translateY(100%)}to{transform:none}}@media(prefers-reduced-motion:reduce){.legal-sheet{animation:none}}'
+      +'.legal-sheet details{border:1px solid rgba(120,120,120,.28);border-radius:10px;margin:0 0 8px}'
+      +'.legal-sheet summary{cursor:pointer;font-weight:700;padding:10px 12px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}'
+      +'.legal-sheet summary::-webkit-details-marker{display:none}.legal-sheet summary::after{content:"▾";opacity:.6}.legal-sheet details[open] summary::after{content:"▴"}'
+      +'.legal-sheet details p{margin:0;padding:0 12px 11px}';
+    document.head.appendChild(st);
+  }
+  function closeModal(){ var m=document.getElementById('legal-modal'); if(m){ if(m._esc) document.removeEventListener('keydown',m._esc); m.remove(); } }
+  window.showLegal = function(kind, lang){
+    kind = D[kind] ? kind : 'privacy'; lang = lang === 'sw' ? 'sw' : 'en';
+    ensureStyle(); closeModal();
+    var d = D[kind][lang], L = LBL[lang];
+    var ov = document.createElement('div');
+    ov.id = 'legal-modal'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-label', d.t);
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(10,20,35,.55);display:flex;justify-content:center;';
+    var tabs = Object.keys(L.tabs).map(function(k){
+      var on = k === kind;
+      return '<button type="button" data-k="'+k+'" style="border:0;font:inherit;font-size:12px;font-weight:700;padding:5px 11px;border-radius:14px;cursor:pointer;background:'+(on?'#1a5276':'transparent')+';color:'+(on?'#fff':'#1a5276')+'">'+esc(L.tabs[k])+'</button>';
+    }).join('');
+    var body = d.items.map(function(x,i){ return '<details'+(i===0?' open':'')+'><summary>'+esc(x[0])+'</summary><p>'+esc(x[1])+'</p></details>'; }).join('');
+    var btn = 'border:1px solid #1a5276;border-radius:8px;font:inherit;font-size:13px;font-weight:700;padding:7px 14px;cursor:pointer;';
+    ov.innerHTML = '<div class="legal-sheet"><div class="legal-grip"></div>'
+      + '<div style="font-size:17px;font-weight:800">'+esc(d.t)+'</div>'
+      + '<div style="font-size:11px;opacity:.7;margin:2px 0 10px">'+esc(SCHOOL)+' · '+esc(VER)+'</div>'
+      + '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px">'+tabs+'</div>'+body
+      + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" id="legal-lang" style="'+btn+'background:transparent;color:#1a5276">'+esc(L.other)+'</button><button type="button" id="legal-close" style="'+btn+'background:#1a5276;color:#fff">'+esc(L.close)+'</button></div></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function(e){ if(e.target===ov) closeModal(); });
+    ov.querySelectorAll('[data-k]').forEach(function(b){ b.onclick=function(){ showLegal(b.getAttribute('data-k'), lang); }; });
+    document.getElementById('legal-lang').onclick = function(){ showLegal(kind, lang==='en'?'sw':'en'); };
+    document.getElementById('legal-close').onclick = closeModal;
+    ov._esc = function(e){ if(e.key==='Escape') closeModal(); };
+    document.addEventListener('keydown', ov._esc);
+    document.getElementById('legal-close').focus();
+  };
+  window._legalEnsureStyle = ensureStyle;
+  window.showPrivacyNotice = function(lang){ window.showLegal('privacy', lang); };
+
+  /* Consent: remembered on this device only */
+  var KEY = 'kps_legal_ok_v1';
+  window._legalAccepted = function(){ try{ return !!localStorage.getItem(KEY); }catch(e){ return false; } };
+  window._legalGate = function(checkboxId, report){
+    if(window._legalAccepted()) return true;
+    var cb = document.getElementById(checkboxId);
+    if(!cb || cb.offsetParent === null) return true;   // nothing to tick on this screen (e.g. returning-user lock screen), so don't block
+    if(cb.checked){ try{ localStorage.setItem(KEY, JSON.stringify({v:1,t:Date.now()})); }catch(e){} return true; }
+    report('Please tick the box to confirm you have read the Privacy notice and Terms of use.');
+    return false;
+  };
+  document.addEventListener('DOMContentLoaded', function(){
+    var y = String(new Date().getFullYear());
+    document.querySelectorAll('.legal-year').forEach(function(e){ e.textContent = y; });
+    if(window._legalAccepted()){ var w=document.getElementById('legal-consent-google-wrap'); if(w) w.style.display='none'; }
+  });
+})();
 </script>
 </body>
 </html>
