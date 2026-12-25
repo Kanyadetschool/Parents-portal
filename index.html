@@ -2149,11 +2149,27 @@ setInterval(tickClock, 1000);
 /* ══════════════════════════════════════════
    CBC SCORE BANDING — standard 4-level rubric
 ══════════════════════════════════════════ */
+/* The school's 8-level CBC scale (admin can change the cut-offs: RTDB /gradingScale {mins:[8]}).
+   Levels group into the four bands: EE = EE1+EE2, ME = ME1+ME2, AE = AE1+AE2, BE = BE1+BE2. */
+let CBC_MINS = [90,75,58,41,31,21,11,1];
+function _cbcMinsValid(m){
+  if(!Array.isArray(m)||m.length!==8) return false;
+  for(let i=0;i<8;i++){ if(typeof m[i]!=='number'||isNaN(m[i])) return false; if(i&&m[i]>=m[i-1]) return false; }
+  return m[0]<=100&&m[7]>=1&&m[6]>m[7];
+}
 function cbcBand(score){
-  if(score >= 80) return { label:'Exceeding Expectation', color:'var(--green)' };
-  if(score >= 60) return { label:'Meeting Expectation',   color:'var(--blue)' };
-  if(score >= 40) return { label:'Approaching Expectation', color:'var(--gold)' };
-  return { label:'Below Expectation', color:'var(--red)' };
+  if(score >= CBC_MINS[1]) return { label:'Exceeding Expectation', color:'var(--green)', dark:'var(--green-dk)' };
+  if(score >= CBC_MINS[3]) return { label:'Meeting Expectation',   color:'var(--blue)', dark:'var(--blue-dk)' };
+  if(score >= CBC_MINS[5]) return { label:'Approaching Expectation', color:'var(--gold)', dark:'var(--orange-dk)' };
+  return { label:'Below Expectation', color:'var(--red)', dark:'var(--red-dk)' };
+}
+async function loadGradingScale(){
+  try{ const c=JSON.parse(localStorage.getItem('kpp_gs')||'null'); if(_cbcMinsValid(c)) CBC_MINS=c; }catch(e){}
+  try{
+    const d=(await get(ref(db,'gradingScale'))).val();
+    CBC_MINS=(d&&_cbcMinsValid(d.mins))?d.mins:[90,75,58,41,31,21,11,1];
+    try{ localStorage.setItem('kpp_gs',JSON.stringify(CBC_MINS)); }catch(e){}
+  }catch(e){ console.warn('Grading scale not refreshed:',e&&e.message); }
 }
 
 /* ══════════════════════════════════════════
@@ -2532,7 +2548,7 @@ async function renderMultiChildSummary(){
   if(wrap.dataset.run !== thisRunKey) return; // active child/list changed mid-fetch — stale, drop it
   wrap.innerHTML = `<div class="tp-mc-grid">${cards.map(({c,avg,rate})=>{
     const active = c.key === activeChildKey;
-    const avgColor = avg===null?'var(--text3)':avg>=80?'var(--green-dk)':avg>=60?'var(--blue-dk)':avg>=40?'var(--orange-dk)':'var(--red-dk)';
+    const avgColor = avg===null?'var(--text3)':cbcBand(avg).dark;
     const rateColor = rate===null?'var(--text3)':rate>=85?'var(--green-dk)':rate>=70?'var(--blue-dk)':'var(--red-dk)';
     return `<div class="tp-card tp-mc-card${active?' active':''}" data-childkey="${c.key}">
       ${makePhotoAvatar(c.name||'Child', c.grade||'', 'tp-switch-avatar')}
@@ -4845,6 +4861,7 @@ function askChildVerification(){
 async function enterApprovedApp(user){
   isInsideApp = true;
   hidePendingScreen();
+  await loadGradingScale();
   await loadAllStudents();
   await loadProfile(user);
   await autoLinkFromSignup();
