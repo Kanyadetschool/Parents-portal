@@ -39,8 +39,10 @@
     },
     onUnavailable: () => { /* show your manual email field */ },
     onError: (err) => console.error(err),
+    deferAutoPromptUntilSignal: true,
   });
  
+  window._oneTap = oneTap;
   oneTap.init();
 </script>
 
@@ -844,7 +846,7 @@
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js';
     import {
       getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-      GoogleAuthProvider, signInWithPopup, signOut, sendPasswordResetEmail
+      GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, sendPasswordResetEmail
     } from 'https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js';
     import {
       getFirestore, collection, getDocs, addDoc, setDoc, updateDoc, deleteDoc, doc, getDoc, query, where
@@ -875,6 +877,12 @@
     // an admin ever has to eyeball it.
     const STUDENTS_PATH = 'Results/default-app-id/students';
     const googleProvider = new GoogleAuthProvider();
+
+    // Bridge used by the One Tap script at the top of the page.
+    // onAuthStateChanged still runs verifyAdmin before anything opens.
+    window._KTP = {
+      googleCredentialSignIn: (idToken) => signInWithCredential(auth, GoogleAuthProvider.credential(idToken)),
+    };
 
     const state = {
       user: null, teachers: [], parents: [], auditLog: [],
@@ -1228,6 +1236,8 @@
     }
 
     onAuthStateChanged(auth, (user) => {
+      // Only offer One Tap once we know nobody is signed in.
+      if (user) window._oneTap?.notifySignedIn(); else window._oneTap?.notifySignedOut();
       if (user) handleAuthed(user);
       else {
         setAuthLoading(false);
