@@ -1152,6 +1152,7 @@ td.tp-col-active{background:var(--surface3);}
           <select id="tp-exam-switcher" style="flex:1;min-width:220px;padding:.65rem .9rem;border-radius:12px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:.82rem;font-weight:700;outline:none;"></select>
         </div>
 
+        <div id="tp-release-note"></div>
         <div id="tp-no-child-card" class="tp-card" style="display:none;padding:22px;margin-bottom:20px;">
           <div class="tp-section-hdr"><h3>Link your child</h3><p>Add your child using their admission details to see their grades</p></div>
           <div class="tp-row2" style="margin-bottom:.6rem;">
@@ -1160,6 +1161,7 @@ td.tp-col-active{background:var(--surface3);}
           </div>
           <button class="tp-btn tp-btn-primary" id="add-child-btn">➕ Link child</button>
           <div class="tp-err" id="add-child-err" style="margin-top:.8rem;"></div>
+          <div id="add-child-pending"></div>
         </div>
 
         <div id="tp-overview-body" style="display:none;">
@@ -2294,14 +2296,73 @@ function _photoLightboxEscHandler(e){ if(e.key==='Escape') closeStudentPhotoLigh
 ══════════════════════════════════════════ */
 let currentProfile = null;
 let currentUid = null;
-let allStudentRecords = {};      // key -> record (full Realtime DB student table)
-let linkedChildren = [];         // [{key, name, upi, grade}]
+let allStudentRecords = {};      // recordKey -> record — ONLY this parent's own children (from parentView/{uid})
+let classAgg = {};               // recordKey -> {n, rank, beats, subj{}} class aggregates (no other learner's data)
+let attStore = {};               // recordKey -> {date: 'present'|'late'|'absent'}
+let pvChildren = {};             // cid -> verified child block published by the school
+let pendingClaims = [];          // link requests the school has not verified (yet)
+let linkedChildren = [];         // [{key, cid, name, upi, grade, released, raw}]
 let activeChildKey = '';
 let selectedExamKey = null; // null = follow the current/active exam; set when a parent clicks a point on the trend line
 
-async function loadAllStudents(){
-  const snap = await get(ref(db, DB_PATH));
-  allStudentRecords = snap.exists() ? snap.val() : {};
+/* The school publishes each approved parent a private node, parentView/{uid}, holding only their own children's
+   results. This portal never reads the school-wide results table or other learners' attendance. */
+async function loadAllStudents(user){
+  allStudentRecords = {}; classAgg = {}; attStore = {}; pvChildren = {};
+  const snap = await get(ref(db, `parentView/${(user && user.uid) || currentUid}`));
+  const kids = (snap.exists() && snap.val().children) || {};
+  Object.values(kids).forEach(c=>{
+    if(!c) return;
+    pvChildren[c.cid] = c;
+    if(!c.released) return;
+    Object.entries(c.records || {}).forEach(([id, r])=>{ allStudentRecords[id] = r; });
+    Object.assign(classAgg, c.cls || {});
+    Object.assign(attStore, c.att || {});
+  });
+}
+// Match the parent's own link requests (Firestore) to what the school has verified and published
+function rebuildLinked(){
+  const claims = Array.isArray(currentProfile && currentProfile.linkedStudents) ? currentProfile.linkedStudents : [];
+  linkedChildren = []; pendingClaims = [];
+  claims.forEach(c=>{
+    let pc = c.asm ? pvChildren[asmKey(c.asm)] : null;
+    if(!pc && !c.asm){ const nm = String(c.name||'').trim().toLowerCase(); pc = Object.values(pvChildren).find(x=>nm && String(x.name||'').trim().toLowerCase() === nm) || null; }
+    if(pc && linkedChildren.some(x=>x.cid === pc.cid)) return;   // same child claimed twice
+    if(pc) linkedChildren.push({ key: pc.key || ('pv:'+pc.cid), cid: pc.cid, name: pc.name || c.name || '', upi: pc.asm || c.upi || '', grade: pc.grade || '', released: !!pc.released, raw: c });
+    else pendingClaims.push(c);
+  });
+}
+function startParentViewListener(user){
+  let first = true;
+  try{
+    onValue(ref(db, `parentView/${user.uid}`), async ()=>{
+      if(first){ first = false; return; }
+      try{
+        await loadAllStudents(user);
+        rebuildLinked();
+        if(!linkedChildren.some(c=>c.key === activeChildKey)) activeChildKey = linkedChildren[0] ? linkedChildren[0].key : '';
+        renderChildSwitcher(); renderChildrenManageList(); renderEverythingForActiveChild(); renderReleaseNotes();
+      }catch(e){ console.warn('parentView refresh', e); }
+    }, ()=>{});
+  }catch(e){}
+}
+const _esc = t => String(t==null?'':t).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function renderReleaseNotes(){
+  const box = document.getElementById('tp-release-note'); if(!box) return;
+  try{
+    const grades = new Set(linkedChildren.map(c=>gShortAtt(c.grade)).filter(Boolean));
+    if(!grades.size){ box.innerHTML = ''; return; }
+    const v = (await get(ref(db, 'examSchedule'))).val() || {}, now = Date.now();
+    const out = Object.values(v).filter(e=>e && grades.has(e.grade) && !(e.releasedAt && now - e.releasedAt > 7*864e5) && !(!e.releasedAt && e.releaseAt && now - e.releaseAt > 30*864e5))
+      .sort((a,b)=>(a.releaseAt||0)-(b.releaseAt||0));
+    box.innerHTML = out.map(e=>{
+      const when = e.releaseAt ? new Date(e.releaseAt).toLocaleString('en-KE',{dateStyle:'full',timeStyle:'short'}) : '';
+      return `<div class="tp-card" style="padding:14px 16px;margin-bottom:14px;border-left:4px solid ${e.releasedAt?'var(--green-dk)':'var(--blue-dk)'};">
+        <div style="font-weight:800;font-size:.85rem;">${e.releasedAt?'✅ Results released':'📅 Results release'} · ${_esc(e.compound)}</div>
+        ${when && !e.releasedAt ? `<div style="font-size:.8rem;margin-top:3px;">Expected: <b>${_esc(when)}</b></div>` : ''}
+        ${e.note ? `<div style="font-size:.8rem;margin-top:4px;opacity:.85;">${_esc(e.note)}</div>` : ''}</div>`;
+    }).join('');
+  }catch(e){ box.innerHTML = ''; }
 }
 
 async function loadProfile(user){
@@ -2309,7 +2370,7 @@ async function loadProfile(user){
   const snap = await getDoc(doc(fs, 'parents', user.uid));
   const data = snap.exists() ? snap.data() : {};
   currentProfile = data;
-  linkedChildren = Array.isArray(data.linkedStudents) ? data.linkedStudents : [];
+  rebuildLinked();
   activeChildKey = linkedChildren[0] ? linkedChildren[0].key : '';
 
   const fullName = data.name || user.displayName || user.email.split('@')[0];
@@ -2365,28 +2426,24 @@ document.getElementById('pf-save-btn').addEventListener('click', async ()=>{
 ══════════════════════════════════════════ */
 // Same learner whether typed 2026/001, 2026-001 or 2026001 (mirrors enrollmentMatchKey in js/enrollment-core.js).
 function asmKey(v){ const s = String(v == null ? '' : v).trim(); return s.toLowerCase().replace(/[^a-z0-9]/g, '') || s.toLowerCase(); }
-function findStudentRecord(idInput, nameInput){
-  const idVal = asmKey(idInput);
-  const name = nameInput.trim().toLowerCase();
-  for(const [key, r] of Object.entries(allStudentRecords)){
-    if(!r) continue;
-    const recName = (r['Official Student Name']||'').toString().trim().toLowerCase();
-    const recAssessment = asmKey(r['Assessment No']);
-    if(recAssessment && recAssessment === idVal && recName.includes(name)) return { key, ...r };
-  }
-  return null;
-}
+// A parent can no longer look children up in the school's table. Linking is a request: the Assessment No. and name are
+// saved, and the school's portal checks them against the real record before publishing anything to this parent.
 async function linkChild(upi, name, errEl){
   errEl.classList.remove('on');
-  if(!upi || !name){ errEl.textContent = "Enter the child's Assessment No. and name."; errEl.classList.add('on'); return false; }
-  const match = findStudentRecord(upi, name);
-  if(!match){ errEl.textContent = "No student record matches that Assessment No. and name — please check them and try again."; errEl.classList.add('on'); return false; }
-  if(linkedChildren.some(c=>c.key === match.key)){ errEl.textContent = "That child is already linked to your account."; errEl.classList.add('on'); return false; }
-  const entry = { key: match.key, name: match['Official Student Name']||'', upi: match['UPI']||'', grade: match['Grade']||'' };
-  const updated = [...linkedChildren, entry];
+  const asm = String(upi||'').trim(), nm = String(name||'').trim();
+  const fail = m=>{ errEl.textContent = m; errEl.classList.add('on'); return false; };
+  if(!asm || !nm) return fail("Enter the child's Assessment No. and name.");
+  if(nm.length < 4) return fail("Enter the child's full name as it appears on the school record.");
+  const cid = asmKey(asm);
+  const all = linkedChildren.map(c=>c.cid).concat(pendingClaims.map(c=>asmKey(c.asm||'')));
+  if(all.includes(cid)) return fail('That child is already linked, or waiting to be verified.');
+  if(all.length >= 8) return fail('You can link up to 8 children.');
+  const claim = { asm, claimName: nm, name: nm, upi: asm, grade: '', requestedAt: Date.now() };
+  const updated = [...(Array.isArray(currentProfile.linkedStudents) ? currentProfile.linkedStudents : []), claim];
   await updateDoc(doc(fs, 'parents', currentUid), { linkedStudents: updated });
-  linkedChildren = updated;
-  activeChildKey = activeChildKey || entry.key;
+  currentProfile.linkedStudents = updated;
+  rebuildLinked();
+  try{ await update(ref(db), { [`parentLinkRequests/${currentUid}`]: { at: Date.now() } }); }catch(e){ console.warn('link request ping', e); }
   return true;
 }
 document.getElementById('add-child-btn').addEventListener('click', async ()=>{
@@ -2400,7 +2457,7 @@ document.getElementById('add-child-btn').addEventListener('click', async ()=>{
     if(ok){
       document.getElementById('add-child-upi').value = '';
       document.getElementById('add-child-name').value = '';
-      notify('✓ Child linked to your account.', 'success');
+      notify('✓ Request sent. Your child appears once the school verifies the details.', 'success', 6000);
       renderChildSwitcher();
       renderChildrenManageList();
       renderEverythingForActiveChild();
@@ -2419,7 +2476,7 @@ document.getElementById('pf-add-child-btn').addEventListener('click', async ()=>
     if(ok){
       document.getElementById('pf-add-child-upi').value = '';
       document.getElementById('pf-add-child-name').value = '';
-      notify('✓ Child linked to your account.', 'success');
+      notify('✓ Request sent. Your child appears once the school verifies the details.', 'success', 6000);
       renderChildSwitcher();
       renderChildrenManageList();
       renderEverythingForActiveChild();
@@ -2434,7 +2491,7 @@ document.getElementById('pf-add-child-btn').addEventListener('click', async ()=>
 // (typo, wrong number, etc.) it fails silently here — they can still use
 // "Link child" manually with the correct details.
 async function autoLinkFromSignup(){
-  if(linkedChildren.length) return; // already has a linked child
+  if(linkedChildren.length || pendingClaims.length) return; // already has a linked child or a pending request
   const assessment = (currentProfile.childAssessment || '').trim();
   const name = (currentProfile.childName || '').trim();
   if(!assessment || !name) return;
@@ -2443,16 +2500,19 @@ async function autoLinkFromSignup(){
   try{ ok = await linkChild(assessment, name, errEl); }catch(e){ ok = false; }
   if(ok){
     errEl.classList.remove('on');
-    notify(`✓ Linked ${name} to your account automatically.`, 'success');
+    notify(`✓ Link request sent for ${name}. It appears once the school verifies it.`, 'success', 6000);
     renderChildSwitcher();
     renderChildrenManageList();
     renderEverythingForActiveChild();
   }
 }
 async function unlinkChild(key){
-  const updated = linkedChildren.filter(c=>c.key !== key);
+  const target = linkedChildren.find(c=>c.key === key);
+  if(!target) return;
+  const updated = (currentProfile.linkedStudents || []).filter(x=>x !== target.raw);
   await updateDoc(doc(fs, 'parents', currentUid), { linkedStudents: updated });
-  linkedChildren = updated;
+  currentProfile.linkedStudents = updated;
+  rebuildLinked();
   if(activeChildKey === key) activeChildKey = linkedChildren[0] ? linkedChildren[0].key : '';
   renderChildSwitcher();
   renderChildrenManageList();
@@ -2573,8 +2633,14 @@ async function renderMultiChildSummary(){
 
 function renderChildrenManageList(){
   const holder = document.getElementById('pf-children-list');
-  if(!linkedChildren.length){ holder.innerHTML = '<div class="tp-empty">No children linked yet.</div>'; return; }
-  holder.innerHTML = linkedChildren.map(c=>{
+  const pendHtml = pendingClaims.map((c,i)=>`<div class="tp-card tp-student-card" style="opacity:.8;">
+      ${makePhotoAvatar(c.claimName||c.name||'?', '', 'tp-s-avatar')}
+      <div><div class="tp-s-name">${_esc(c.claimName||c.name||'—')}</div>
+      <div class="tp-s-upi">${_esc(c.asm||c.upi||'—')} · ⏳ Waiting for the school to verify</div></div>
+      <button class="tp-announce-del" data-pend="${i}" title="Cancel request" style="margin-left:auto;">✕</button></div>`).join('');
+  const pn = document.getElementById('add-child-pending'); if(pn) pn.innerHTML = pendHtml ? `<div style="margin-top:1rem;">${pendHtml}</div>` : '';
+  if(!linkedChildren.length){ holder.innerHTML = pendHtml || '<div class="tp-empty">No children linked yet.</div>'; bindPending(holder); return; }
+  holder.innerHTML = pendHtml + linkedChildren.map(c=>{
     return `<div class="tp-card tp-student-card">
       ${makePhotoAvatar(c.name||'?', c.grade||'', 'tp-s-avatar')}
       <div>
@@ -2584,8 +2650,20 @@ function renderChildrenManageList(){
       <button class="tp-announce-del" data-key="${c.key}" title="Remove" style="margin-left:auto;">✕</button>
     </div>`;
   }).join('');
-  holder.querySelectorAll('.tp-announce-del').forEach(btn=>{
+  holder.querySelectorAll('.tp-announce-del[data-key]').forEach(btn=>{
     btn.addEventListener('click', ()=> unlinkChild(btn.dataset.key));
+  });
+  bindPending(holder);
+}
+function bindPending(holder){
+  holder.querySelectorAll('[data-pend]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const c = pendingClaims[+btn.dataset.pend]; if(!c) return;
+      const updated = (currentProfile.linkedStudents || []).filter(x=>x !== c);
+      await updateDoc(doc(fs, 'parents', currentUid), { linkedStudents: updated });
+      currentProfile.linkedStudents = updated; rebuildLinked();
+      renderChildrenManageList(); renderEverythingForActiveChild();
+    });
   });
 }
 
@@ -2606,16 +2684,10 @@ function subjectEntries(record){
     .filter(([k,v]) => !NON_SUBJECT_FIELDS.has(k) && !k.startsWith('_') && v !== null && v !== undefined && v !== '' && !isNaN(parseFloat(v)))
     .map(([k,v]) => ({ subject:k, score:parseFloat(v) }));
 }
-function classmatesFor(record){
-  if(!record) return [];
-  return Object.entries(allStudentRecords)
-    .filter(([k,r]) => r && r.Grade === record.Grade)
-    .map(([k,r]) => ({ key:k, ...r }));
-}
+// Class figures come pre-computed by the school (published per exam record): rank, class size and subject means only.
 function classAverageFor(subject, record){
-  const mates = classmatesFor(record);
-  const nums = mates.map(m=>parseFloat(m[subject])).filter(n=>!isNaN(n));
-  return nums.length ? nums.reduce((a,b)=>a+b,0)/nums.length : null;
+  const a = record && classAgg[record.key];
+  return (a && a.subj && a.subj[subject] != null) ? a.subj[subject] : null;
 }
 // A student can have several exam-result records — one per Grade/Term
 // they've sat — stored as separate keys in the same students table.
@@ -2967,20 +3039,8 @@ function renderScoreTrend(record){
 // exam (same Grade/Term cohort) — every exam sitting is its own record in
 // allStudentRecords, so classmatesFor() already gives the right peer group.
 function computeClassRank(examRec){
-  if(!examRec) return null;
-  const mates = classmatesFor(examRec)
-    .map(m => {
-      const subs = subjectEntries(m);
-      return { key: m.key, avg: subs.length ? parseFloat((subs.reduce((a,b)=>a+b.score,0)/subs.length).toFixed(1)) : null };
-    })
-    .filter(m => m.avg !== null);
-  const mySubs = subjectEntries(examRec);
-  const myAvg = mySubs.length ? parseFloat((mySubs.reduce((a,b)=>a+b.score,0)/mySubs.length).toFixed(1)) : null;
-  if(myAvg === null || !mates.length) return null;
-  const total = mates.length;
-  const rank = 1 + mates.filter(m => m.avg > myAvg).length;
-  const beats = total > 1 ? Math.round(((total - rank) / (total - 1)) * 100) : 100;
-  return { rank, total, beats };
+  const a = examRec && classAgg[examRec.key];
+  return a ? { rank: a.rank, total: a.n, beats: a.beats } : null;
 }
 
 // Spread of this exam's subject scores — a quick read on whether the child
@@ -3313,18 +3373,10 @@ function gShortAtt(raw){
   return m ? m[0].replace(/\s+/g,' ').trim() : '';
 }
 async function fetchAttendanceEntries(rec){
-  if(!rec || !rec['Grade'] || !rec.key) return [];
-  const grade = gShortAtt(rec['Grade']);
-  if(!grade) return [];
-  const snap = await get(ref(db, `attendance/${encodeURIComponent(grade)}`));
-  if(!snap.exists()) return [];
-  const byDate = snap.val();
-  const entries = [];
-  Object.keys(byDate).forEach(dateKey=>{
-    const dayRec = byDate[dateKey] || {};
-    const raw = dayRec[rec.key];
-    if(raw){ entries.push({ date: dateKey, status: ATT_STATUS_LABEL[raw] || raw }); }
-  });
+  // From the child's own published attendance — the class register is never downloaded.
+  if(!rec || !rec.key) return [];
+  const m = attStore[rec.key]; if(!m) return [];
+  const entries = Object.entries(m).map(([date, raw])=>({ date, status: ATT_STATUS_LABEL[raw] || raw }));
   entries.sort((a,b)=> b.date.localeCompare(a.date));
   return entries;
 }
@@ -4862,9 +4914,11 @@ async function enterApprovedApp(user){
   isInsideApp = true;
   hidePendingScreen();
   await loadGradingScale();
-  await loadAllStudents();
+  await loadAllStudents(user);
   await loadProfile(user);
   await autoLinkFromSignup();
+  startParentViewListener(user);
+  renderReleaseNotes();
   startAnnouncementsListener();
   startInquiriesListener();
   startAdmissionListener();
