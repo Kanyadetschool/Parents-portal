@@ -2357,10 +2357,16 @@ async function renderReleaseNotes(){
       .sort((a,b)=>(a.releaseAt||0)-(b.releaseAt||0));
     box.innerHTML = out.map(e=>{
       const when = e.releaseAt ? new Date(e.releaseAt).toLocaleString('en-KE',{dateStyle:'full',timeStyle:'short'}) : '';
-      return `<div class="tp-card" style="padding:14px 16px;margin-bottom:14px;border-left:4px solid ${e.releasedAt?'var(--green-dk)':'var(--blue-dk)'};">
-        <div style="font-weight:800;font-size:.85rem;">${e.releasedAt?'✅ Results released':'📅 Results release'} · ${_esc(e.compound)}</div>
-        ${when && !e.releasedAt ? `<div style="font-size:.8rem;margin-top:3px;">Expected: <b>${_esc(when)}</b></div>` : ''}
-        ${e.note ? `<div style="font-size:.8rem;margin-top:4px;opacity:.85;">${_esc(e.note)}</div>` : ''}</div>`;
+      const d = (!e.releaseAt || e.releasedAt) ? '' : (()=>{ const n=Math.ceil((e.releaseAt-now)/864e5); return n>1?`in ${n} days`:n===1?'tomorrow':(e.releaseAt>now?'today':'any moment now'); })();
+      const done = !!e.releasedAt;
+      return `<div class="tp-card" style="padding:16px 18px;margin-bottom:14px;display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,${done?'rgba(39,174,96,.12),rgba(39,174,96,.03)':'rgba(41,128,185,.12),rgba(142,68,173,.05)'});border:1px solid ${done?'rgba(39,174,96,.35)':'rgba(41,128,185,.3)'};">
+        <div style="font-size:2rem;line-height:1;">${done?'✅':'📅'}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:800;font-size:.9rem;">${done?'Results released':'Results coming'} ${d?`<span style="font-weight:700;color:var(--blue-dk);">· ${d}</span>`:''}</div>
+          <div style="font-size:.78rem;opacity:.8;margin-top:1px;">${_esc(e.compound)}</div>
+          ${when && !done ? `<div style="font-size:.82rem;margin-top:5px;">🗓️ <b>${_esc(when)}</b></div>` : ''}
+          ${e.note ? `<div style="font-size:.8rem;margin-top:5px;padding:7px 10px;border-radius:10px;background:rgba(0,0,0,.04);">💬 ${_esc(e.note)}</div>` : ''}
+        </div></div>`;
     }).join('');
   }catch(e){ box.innerHTML = ''; }
 }
