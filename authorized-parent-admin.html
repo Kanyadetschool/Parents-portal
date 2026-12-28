@@ -339,6 +339,7 @@
 
     .dmodal-backdrop{position:fixed;inset:0;background:rgba(10,20,35,.6);z-index:3000;display:none;align-items:center;justify-content:center;padding:20px;}
     .dmodal-backdrop.open{display:flex;}
+    .swal2-container{z-index:3500!important;} /* above .dmodal-backdrop (3000), below .lock-overlay (4000) */
     .dmodal{background:var(--surface2);border-radius:16px;border:1px solid var(--border);max-width:460px;width:100%;max-height:86vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.4);}
     .dmodal-hdr{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface2);z-index:2;}
     .dmodal-hdr h3{font-size:15px;font-weight:900;margin:0;color:var(--text);}
