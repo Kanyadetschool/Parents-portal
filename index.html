@@ -2771,7 +2771,28 @@ function examHistoryFor(record){
 let lastOverviewChildKey = null;
 /* ── Student portal access code: request it, admin sends it here ── */
 let codeUnsubs = [];
+const codeWatched = new Set();
+// Toast once per code sent, for every linked child, not only the one on screen.
+function watchSentCodes(){
+  Object.values(pvChildren).filter(k=>k.released).forEach(kid=>{
+    const path = `${currentUid}/${kid.cid}`;
+    if(codeWatched.has(path)) return;
+    codeWatched.add(path);
+    onValue(ref(db, `parentCodes/${path}`), snap=>{
+      const v = snap.val();
+      if(!v || !v.code || _lsGet('tpCodeSeen_'+path) === String(v.sentAt)) return;
+      _lsSet('tpCodeSeen_'+path, String(v.sentAt));
+      const code = String(v.code).replace(/[^A-Z0-9]/g,'');
+      const title = `Access code for ${kid.name || 'your child'}`;
+      const text = `${code.slice(0,4)}-${code.slice(4)}. Tap to view instructions.`;
+      if(typeof window.kToast !== 'function'){ notify(`${title}: ${text}`, 'success', 15000); return; }
+      try{ playNotifySound('success'); }catch(e){}
+      window.kToast({ type:'success', title, text, duration:15000, onClick:()=>showView('today') });
+    }, ()=>codeWatched.delete(path));
+  });
+}
 function renderPortalCode(record){
+  watchSentCodes();
   const card = document.getElementById('tp-code-card');
   codeUnsubs.forEach(u=>u()); codeUnsubs = [];
   if(!card) return;
@@ -2790,6 +2811,7 @@ function renderPortalCode(record){
     const shown = code ? `${code.slice(0,4)}-${code.slice(4)}` : '';
     const now = pending ? 2 : code ? 3 : 1;
     const step = (n,title,text) => `<li class="${n < now ? 'done' : n === now ? 'now' : ''}" ${n === now ? 'aria-current="step"' : ''}><span>${n < now ? '✓' : n}</span><div><b>${title}</b><p>${text}</p></div></li>`;
+    const filled = `${url}#${new URLSearchParams({ code, asm: record['Assessment No'] || '' })}`;
     card.innerHTML = `<div class="tp-section-hdr"><h3>Student portal access code</h3><p>For ${name}, Assessment No ${esc(record['Assessment No']) || '—'}. The code opens your child’s own results page.</p></div>
       <ol class="pc-steps">
         ${step(1,'Ask for the code', pending ? `You asked on ${day(pending.at)}.` : 'Press “Request access code” below. There is nothing to type.')}
@@ -2797,14 +2819,16 @@ function renderPortalCode(record){
         ${step(3,'Open the student portal', code ? `Code received ${day(sent.sentAt)}. Follow the instructions below.` : 'Once the code arrives, instructions appear here.')}
       </ol>
       ${code ? `<div class="pc-code"><span class="mono">${shown}</span><button type="button" class="gr-tab" id="tp-code-copy">Copy code</button></div>
-        <ol class="pc-how"><li>Press <b>Copy code</b>.</li><li>Open the <a href="${url}" target="_blank" rel="noopener noreferrer">student portal</a>.</li><li>Enter or paste the code where the portal asks for it.</li><li>On a shared phone or computer, sign out and close the page when you finish.</li></ol>` : ''}
+        <a class="tp-btn tp-btn-primary pc-main" style="text-align:center;text-decoration:none;box-sizing:border-box;" href="${filled}" target="_blank" rel="noopener noreferrer">Open student portal with code filled in</a>
+        <ol class="pc-how"><li>Press the button above.</li><li>Check the Assessment No and code, then sign in.</li><li>If a box is empty, press <b>Copy code</b> here and paste it.</li><li>On a shared phone or computer, sign out and close the page when you finish.</li></ol>` : ''}
       <button type="button" class="gr-tab pc-main" id="tp-code-req" ${pending ? 'disabled' : ''}>${pending ? 'Request sent, waiting for the school' : code ? 'Ask for the code again' : 'Request access code'}</button>
       ${help('The code does not work','Check every character. If it still fails, the school may have replaced it. Press “Ask for the code again”.')}
       ${help('I have waited and received nothing','Use “Contact School” in the menu and mention your child’s name and Assessment No.')}
       ${help('Who may use this code?','Only you and your child. Do not post it in groups. If someone else has seen it, tell the school so it can be replaced.')}`;
     card.querySelector('#tp-code-req').onclick = async e=>{
       e.target.disabled = true;
-      try{ await update(ref(db, `parentCodeRequests/${path}`), { asm:kid.cid, at:Date.now(), status:'pending' }); }
+      try{ await update(ref(db, `parentCodeRequests/${path}`), { asm:kid.cid, at:Date.now(), status:'pending' });
+        notify('Request sent. You will be told here when the school sends the code.', 'success'); }
       catch(err){ e.target.disabled = false; notify('Could not send the request. Check your connection and try again.', 'error'); }
     };
     card.querySelector('#tp-code-copy')?.addEventListener('click', async ()=>{
