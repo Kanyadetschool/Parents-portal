@@ -8,10 +8,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+<script src="./js/kanyadet-toast.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 
 
 
@@ -484,6 +485,48 @@ body.em-lock{overflow:hidden}
 .tp-period.done .tp-period-tag{background:var(--surface3);color:var(--text3);}
 
 /* Grading donuts */
+.gr-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px;}
+.gr-tab{flex-shrink:0;border:1px solid var(--border);background:var(--surface);color:var(--text2);border-radius:8px;padding:8px 12px;font-family:inherit;font-size:.75rem;font-weight:700;cursor:pointer;}
+.gr-tab[aria-pressed="true"]{background:var(--blue-dk);border-color:var(--blue-dk);color:#fff;}
+.gr-summary{display:flex;align-items:center;flex-wrap:wrap;gap:16px;padding:18px;margin-bottom:12px;}
+.gr-ring{width:96px;}
+.gr-muted{font-size:.72rem;font-weight:600;color:var(--text2);}
+.gr-list{padding:4px 18px;}
+.gr-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);}
+.gr-row:last-child{border-bottom:0;}
+.gr-score{width:46px;height:46px;flex-shrink:0;border:2px solid;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;}
+.gr-head{display:flex;justify-content:space-between;gap:8px;font-size:.82rem;}
+.gr-head span{font-size:.72rem;font-weight:800;}
+.gr-track{position:relative;height:8px;border-radius:4px;background:var(--surface3);margin:7px 0 5px;}
+.gr-track i{display:block;height:100%;border-radius:4px;}
+.gr-track em{position:absolute;top:-3px;width:2px;height:14px;margin-left:-1px;background:var(--text);}
+.pc-steps{list-style:none;margin:12px 0;padding:0;}
+.pc-steps li{display:flex;gap:12px;padding:8px 0;font-size:.8rem;}
+.pc-steps li>span{width:28px;height:28px;flex-shrink:0;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:800;}
+.pc-steps li.now>span{border-color:var(--blue-dk);background:var(--blue-dk);color:#fff;}
+.pc-steps li.done>span{border-color:var(--green-dk);color:var(--green-dk);}
+.pc-steps p{margin:2px 0 0;color:var(--text2);font-size:.75rem;}
+.pc-code{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px;border:2px dashed var(--blue-dk);border-radius:10px;}
+.pc-code span{font-size:1.5rem;font-weight:800;letter-spacing:.12em;user-select:all;}
+.pc-how{font-size:.8rem;line-height:1.8;padding-left:20px;}
+.pc-main{display:block;width:100%;margin:10px 0;padding:12px;}
+.pc-main:disabled{opacity:.6;cursor:default;}
+.pc-help{border-top:1px solid var(--border);padding:8px 0;font-size:.78rem;}
+.pc-help summary{cursor:pointer;font-weight:700;}
+.pc-help p{margin:6px 0 0;color:var(--text2);}
+.pa-panel{padding:18px;margin-bottom:16px;}
+.pa-hero{display:flex;align-items:center;flex-wrap:wrap;gap:22px;margin:14px 0 18px;}
+.pa-ring{--p:0;--c:var(--surface3);width:132px;height:132px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--surface3) 0);}
+.pa-ring>div{width:108px;height:108px;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.pa-ring b{font-size:2rem;font-weight:800;font-variant-numeric:tabular-nums;}
+.pa-ring small,.pa-lbl{font-size:.73rem;font-weight:600;color:var(--text2);}
+.pa-headline{flex:1;min-width:180px;}
+.pa-band{font-size:1.3rem;font-weight:800;line-height:1.25;}
+.pa-strong{display:flex;flex-direction:column;margin-top:12px;}
+.pa-val{font-size:1.1rem;font-weight:800;color:var(--text);}
+.pa-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;border-top:1px solid var(--border);padding-top:14px;}
+.pa-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;align-items:start;}
+@media (max-width:800px){.pa-pair{grid-template-columns:minmax(0,1fr);}}
 .tp-donut-wrap{padding:20px;display:flex;flex-direction:column;gap:16px;}
 .tp-donut-row{display:flex;align-items:center;gap:14px;}
 .tp-donut{width:56px;height:56px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;position:relative;}
@@ -1166,50 +1209,26 @@ td.tp-col-active{background:var(--surface3);}
 
         <div id="tp-overview-body" style="display:none;">
           <div id="hcp-banner"></div>
-          <div class="tp-section-hdr">
-            <h3>Performance Analytics</h3>
-            <p>Quick snapshot, then the full trend, subject mix, and attendance picture</p>
-          </div>
-          <div class="tp-stat-grid">
-            <div class="tp-card tp-stat-card">
-              <div class="tp-stat-icon" style="background:rgba(142,68,173,.12);color:var(--purple);">📊</div>
-              <div class="tp-stat-val" id="stat-avg">—</div>
-              <div class="tp-stat-lbl">Overall average</div>
-            </div>
-            <div class="tp-card tp-stat-card">
-              <div class="tp-stat-icon" style="background:rgba(39,174,96,.12);color:var(--green-dk);">🏆</div>
-              <div class="tp-stat-val" id="stat-best" style="font-size:1.05rem;">—</div>
-              <div class="tp-stat-lbl">Strongest subject</div>
-            </div>
-            <div class="tp-card tp-stat-card">
-              <div class="tp-stat-icon" style="background:rgba(41,128,185,.12);color:var(--blue-dk);">✅</div>
-              <div class="tp-stat-val" id="stat-done">—</div>
-              <div class="tp-stat-lbl">Subjects scored</div>
-            </div>
-            <div class="tp-card tp-stat-card">
-              <div class="tp-stat-icon" style="background:rgba(243,156,18,.12);color:var(--orange-dk);">🎓</div>
-              <div class="tp-stat-val" id="stat-class" style="font-size:1.05rem;">—</div>
-              <div class="tp-stat-lbl">Class / exam</div>
-            </div>
-            <div class="tp-card tp-stat-card">
-              <div class="tp-stat-icon" style="background:rgba(22,160,133,.12);color:var(--teal);">🥇</div>
-              <div class="tp-stat-val" id="stat-rank" style="font-size:1.05rem;">—</div>
-              <div class="tp-stat-lbl" id="stat-rank-lbl">Class position</div>
-            </div>
-            <div class="tp-card tp-stat-card">
-              <div class="tp-stat-icon" style="background:rgba(231,76,60,.12);color:var(--red-dk);">⚖️</div>
-              <div class="tp-stat-val" id="stat-consistency" style="font-size:1.05rem;">—</div>
-              <div class="tp-stat-lbl">Consistency</div>
-            </div>
-            <div class="tp-card tp-stat-card">
-              <div class="tp-stat-icon" style="background:rgba(39,174,96,.12);color:var(--green-dk);">✅</div>
-              <div class="tp-stat-val" id="stat-attendance" style="font-size:1.05rem;">—</div>
-              <div class="tp-stat-lbl" id="stat-attendance-lbl">Attendance rate</div>
-            </div>
-          </div>
+          <section class="tp-card pa-panel">
+<div class="tp-section-hdr"><h3>Performance Analytics</h3><p>The selected exam at a glance</p></div>
+<div class="pa-hero">
+<div class="pa-ring" id="pa-ring"><div><b id="stat-avg">—</b><small>average</small></div></div>
+<div class="pa-headline">
+<div class="pa-band" id="pa-band">No scores yet</div>
+<div class="pa-lbl" id="stat-class">—</div>
+<div class="pa-strong"><span class="pa-lbl">Strongest subject</span><span class="pa-val" id="stat-best">—</span></div>
+</div>
+</div>
+<div class="pa-metrics">
+<div class="pa-metric"><div class="pa-lbl" id="stat-rank-lbl">Class position</div><div class="pa-val" id="stat-rank">—</div></div>
+<div class="pa-metric"><div class="pa-lbl" id="stat-attendance-lbl">Attendance rate</div><div class="pa-val" id="stat-attendance">—</div></div>
+<div class="pa-metric"><div class="pa-lbl">Consistency</div><div class="pa-val" id="stat-consistency">—</div></div>
+<div class="pa-metric"><div class="pa-lbl">Subjects scored</div><div class="pa-val" id="stat-done">—</div></div>
+</div>
+</section>
 
-
- <div class="tp-2col">
+<div class="tp-card" id="tp-code-card" style="padding:18px;margin-bottom:16px;display:none;"></div>
+<div class="tp-2col">
             <div class="tp-card" style="padding:18px;">
               <div class="tp-section-hdr" style="margin-bottom:10px;"><h3>Score Trend</h3><p>Tap a point on the graph, or use the exam switcher above</p></div>
               <div id="tp-trend-bars"></div>
@@ -1238,6 +1257,32 @@ td.tp-col-active{background:var(--surface3);}
             </div>
           </div>
 
+          <div class="pa-pair">
+          <div class="tp-card" style="padding:18px;">
+            <div class="tp-section-hdr"><h3>Key insights</h3><p>What the selected exam says, in plain words</p></div>
+            <div id="tp-insights"></div>
+          </div>
+
+          <div class="tp-card" style="padding:18px;">
+            <div class="tp-section-hdr"><h3>Subject shape</h3><p>Blue is your child, dashed line is the class average</p></div>
+            <div id="tp-radar"></div>
+          </div>
+          </div>
+
+          
+          <div class="pa-pair">
+          <div class="tp-card" style="padding:18px;">
+            <div class="tp-section-hdr"><h3>Class position over time</h3><p>Share of the class your child scored above, per exam</p></div>
+            <div id="tp-position"></div>
+          </div>
+
+          <div class="tp-card" style="padding:18px;">
+            <div class="tp-section-hdr"><h3>Next level targets</h3><p>Marks needed to move up a CBC level, closest first</p></div>
+            <div id="tp-targets"></div>
+          </div>
+          </div>
+
+          
           <div class="tp-card" style="padding:18px;margin-top:16px;">
             <div class="tp-section-hdr"><h3>Subject History</h3><p>Every subject, across every exam on record — colour shows the CBC band</p></div>
             <div id="tp-subject-matrix"></div>
@@ -1743,6 +1788,11 @@ window._KTP = {
    TOAST
 ══════════════════════════════════════════ */
 function notify(msg, type='info', ms=4200){
+  try{ playNotifySound(type); }catch(e){}
+  if(typeof window.kToast === 'function'){
+    window.kToast({ type: type === 'warning' ? 'warn' : type, text: String(msg), duration: ms });
+    return;
+  }
   if(typeof window.Toastify === 'function'){
     window.Toastify({
       text: String(msg),
@@ -1859,6 +1909,7 @@ els.tabSignin.addEventListener('click', ()=>setMode('signin'));
 els.tabSignup.addEventListener('click', ()=>setMode('signup'));
 
 function showErr(msg){
+  if(msg){ try{ playNotifySound('error'); }catch(e){} }
   els.err.textContent = msg; els.err.classList.add('on');
   const open = document.getElementById('tp-email-modal').classList.contains('open');
   const ce = document.getElementById('tp-card-err');
@@ -2718,8 +2769,57 @@ function examHistoryFor(record){
   return matches.sort((a,b) => (b['Grade']||'').localeCompare(a['Grade']||''));
 }
 let lastOverviewChildKey = null;
+/* ── Student portal access code: request it, admin sends it here ── */
+let codeUnsubs = [];
+function renderPortalCode(record){
+  const card = document.getElementById('tp-code-card');
+  codeUnsubs.forEach(u=>u()); codeUnsubs = [];
+  if(!card) return;
+  const kid = record && Object.values(pvChildren).find(k=>k.released && k.records && k.records[record.key]);
+  if(!kid){ card.style.display = 'none'; return; }
+  card.style.display = '';
+  const path = `${currentUid}/${kid.cid}`;
+  let sent = null, pending = null;
+  const esc = t => String(t||'').replace(/</g,'&lt;');
+  const name = esc(record['Official Student Name'] || 'your child');
+  const day = t => t ? new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+  const url = 'https://kanyadet-school-admin.web.app/Report-Cards/Individual-student-portal.html';
+  const help = (q,a) => `<details class="pc-help"><summary>${q}</summary><p>${a}</p></details>`;
+  const draw = ()=>{
+    const code = sent ? String(sent.code).replace(/[^A-Z0-9]/g,'') : '';
+    const shown = code ? `${code.slice(0,4)}-${code.slice(4)}` : '';
+    const now = pending ? 2 : code ? 3 : 1;
+    const step = (n,title,text) => `<li class="${n < now ? 'done' : n === now ? 'now' : ''}" ${n === now ? 'aria-current="step"' : ''}><span>${n < now ? '✓' : n}</span><div><b>${title}</b><p>${text}</p></div></li>`;
+    card.innerHTML = `<div class="tp-section-hdr"><h3>Student portal access code</h3><p>For ${name}, Assessment No ${esc(record['Assessment No']) || '—'}. The code opens your child’s own results page.</p></div>
+      <ol class="pc-steps">
+        ${step(1,'Ask for the code', pending ? `You asked on ${day(pending.at)}.` : 'Press “Request access code” below. There is nothing to type.')}
+        ${step(2,'The school checks your request', pending ? 'Waiting now. You do not need to ask again. The code will appear on this card.' : 'The school confirms the child is linked to your account, then sends the code.')}
+        ${step(3,'Open the student portal', code ? `Code received ${day(sent.sentAt)}. Follow the instructions below.` : 'Once the code arrives, instructions appear here.')}
+      </ol>
+      ${code ? `<div class="pc-code"><span class="mono">${shown}</span><button type="button" class="gr-tab" id="tp-code-copy">Copy code</button></div>
+        <ol class="pc-how"><li>Press <b>Copy code</b>.</li><li>Open the <a href="${url}" target="_blank" rel="noopener noreferrer">student portal</a>.</li><li>Enter or paste the code where the portal asks for it.</li><li>On a shared phone or computer, sign out and close the page when you finish.</li></ol>` : ''}
+      <button type="button" class="gr-tab pc-main" id="tp-code-req" ${pending ? 'disabled' : ''}>${pending ? 'Request sent, waiting for the school' : code ? 'Ask for the code again' : 'Request access code'}</button>
+      ${help('The code does not work','Check every character. If it still fails, the school may have replaced it. Press “Ask for the code again”.')}
+      ${help('I have waited and received nothing','Use “Contact School” in the menu and mention your child’s name and Assessment No.')}
+      ${help('Who may use this code?','Only you and your child. Do not post it in groups. If someone else has seen it, tell the school so it can be replaced.')}`;
+    card.querySelector('#tp-code-req').onclick = async e=>{
+      e.target.disabled = true;
+      try{ await update(ref(db, `parentCodeRequests/${path}`), { asm:kid.cid, at:Date.now(), status:'pending' }); }
+      catch(err){ e.target.disabled = false; notify('Could not send the request. Check your connection and try again.', 'error'); }
+    };
+    card.querySelector('#tp-code-copy')?.addEventListener('click', async ()=>{
+      try{ await navigator.clipboard.writeText(shown); notify('Code copied.', 'success'); }
+      catch(err){ notify('Could not copy. Press and hold the code to select it.', 'info'); }
+    });
+  };
+  draw();
+  codeUnsubs.push(onValue(ref(db, `parentCodes/${path}`), s=>{ sent = s.val(); draw(); }, ()=>{}));
+  codeUnsubs.push(onValue(ref(db, `parentCodeRequests/${path}`), s=>{ pending = s.val(); draw(); }, ()=>{}));
+}
+
 function renderEverythingForActiveChild(){
   const record = activeChildRecord();
+  renderPortalCode(record);
 
   // Drop any pinned "viewing an older exam" selection when the parent
   // switches to a different child — it shouldn't carry over.
@@ -2759,6 +2859,9 @@ function renderOverview(record){
     const photoReqBtn0 = document.getElementById('child-photo-req-btn');
     if(photoReqBtn0) photoReqBtn0.style.display = 'none';
     document.getElementById('stat-avg').textContent = '—';
+    document.getElementById('pa-ring').style.setProperty('--p', 0);
+    document.getElementById('pa-band').textContent = 'No scores yet';
+    document.getElementById('pa-band').style.color = '';
     document.getElementById('stat-best').textContent = '—';
     document.getElementById('stat-done').textContent = '—';
     document.getElementById('stat-class').textContent = '—';
@@ -2812,6 +2915,65 @@ function renderOverview(record){
 // on, across every exam sitting on record (examHistoryFor), colour-coded
 // by CBC band. Independent of the exam switcher above: this is the
 // full timeline, not a single-exam snapshot.
+/* ── D3 chart helpers ── */
+function d3Ready(host){ return !!host && typeof d3 !== 'undefined'; }
+function d3Svg(host, W, H){
+  d3.select(host).html('');
+  return d3.select(host).append('svg').attr('viewBox', `0 0 ${W} ${H}`)
+    .style('width','100%').style('height','auto').style('display','block').style('overflow','visible');
+}
+function d3Text(g, x, y, text, anchor='start', fill='var(--text2)', size=10){
+  return g.append('text').attr('x',x).attr('y',y).attr('text-anchor',anchor)
+    .style('fill',fill).style('font-size',size+'px').style('font-weight',700).text(text);
+}
+function d3Width(host){ return Math.max(280, host.clientWidth || 560); }
+function d3LineChart(host, data, { selected, onSelect, suffix='' } = {}){
+  const W = d3Width(host), H = 170;
+  const svg = d3Svg(host, W, H);
+  const x = d3.scalePoint(data.map((d,i)=>i), [30, W-30]).padding(data.length > 1 ? 0 : .5);
+  const y = d3.scaleLinear([0, Math.max(100, d3.max(data, d=>d.value))], [H-24, 18]);
+  svg.append('path').datum(data).style('fill','var(--blue-lt)').style('opacity',.2)
+    .attr('d', d3.area().x((d,i)=>x(i)).y0(y(0)).y1(d=>y(d.value)).curve(d3.curveMonotoneX));
+  svg.append('path').datum(data).style('fill','none').style('stroke','var(--blue-dk)').style('stroke-width',2.4)
+    .attr('d', d3.line().x((d,i)=>x(i)).y(d=>y(d.value)).curve(d3.curveMonotoneX));
+  data.forEach((d,i)=>{
+    const sel = selected != null && d.key === selected;
+    const g = svg.append('g');
+    g.append('circle').attr('cx',x(i)).attr('cy',y(d.value)).attr('r',13).style('fill','transparent');
+    g.append('circle').attr('cx',x(i)).attr('cy',y(d.value)).attr('r', sel ? 6 : 4)
+      .style('fill', sel ? 'var(--blue-dk)' : 'var(--surface)').style('stroke','var(--blue-dk)').style('stroke-width',2);
+    g.append('title').text(`${d.label}: ${d.value}${suffix}`);
+    d3Text(g, x(i), y(d.value)-10, d.value+suffix, 'middle');
+    d3Text(g, x(i), H-4, String(d.label).slice(0,12), 'middle', 'var(--text3)', 9);
+    if(onSelect){
+      g.style('cursor','pointer').attr('tabindex',0).attr('role','button').attr('aria-label',`View ${d.label}`)
+        .on('click', ()=>onSelect(d.key))
+        .on('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); onSelect(d.key); } });
+    }
+  });
+}
+function d3Ring(svg, data, r, width){
+  const arc = d3.arc().innerRadius(r-width).outerRadius(r);
+  svg.selectAll('path').data(d3.pie().sort(null).value(d=>d.value)(data)).join('path')
+    .attr('d',arc).style('fill',d=>d.data.color).append('title').text(d=>`${d.data.label}: ${d.data.value}`);
+}
+function d3ScoreBars(host, rows){
+  if(!d3Ready(host)) return;
+  const W = d3Width(host), step = 38;
+  const svg = d3Svg(host, W, rows.length*step);
+  const x = d3.scaleLinear([0,100],[0,W]).clamp(true);
+  rows.forEach((d,i)=>{
+    const g = svg.append('g').attr('transform',`translate(0,${i*step})`);
+    d3Text(g, 0, 13, d.label, 'start', 'var(--text)', 12);
+    d3Text(g, W, 13, d.text, 'end', d.textColor || 'var(--text2)', 11);
+    g.append('rect').attr('y',20).attr('width',W).attr('height',9).attr('rx',4.5).style('fill','var(--surface3)');
+    g.append('rect').attr('y',20).attr('height',9).attr('rx',4.5).style('fill',d.color)
+      .attr('width',0).transition().duration(matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500).attr('width',x(d.value));
+    if(d.avg !== null) g.append('rect').attr('x',x(d.avg)-1).attr('y',17).attr('width',2).attr('height',15)
+      .style('fill','var(--text)').append('title').text(`Class average ${d.avg.toFixed(1)}`);
+  });
+}
+
 function renderSubjectHistoryMatrix(record){
   const holder = document.getElementById('tp-subject-matrix');
   if(!holder) return;
@@ -2857,7 +3019,7 @@ function renderSubjectHistoryMatrix(record){
       const delta = scored[scored.length-1].score - scored[0].score;
       const arrow = delta > 0 ? '▲' : delta < 0 ? '▼' : '▬';
       const color = delta > 0 ? 'var(--green-dk)' : delta < 0 ? 'var(--red-dk)' : 'var(--text3)';
-      html += `<td style="text-align:center;color:${color};font-weight:800;font-size:.78rem;">${arrow} ${delta>0?'+':''}${delta}</td>`;
+      html += `<td style="text-align:center;color:${color};font-weight:800;font-size:.78rem;"><span class="tp-spark" data-scores="${scored.map(s=>s.score).join(',')}" style="display:block;width:60px;margin:0 auto;"></span>${arrow} ${delta>0?'+':''}${delta}</td>`;
     }else{
       html += '<td style="text-align:center;color:var(--text3);">—</td>';
     }
@@ -2866,6 +3028,12 @@ function renderSubjectHistoryMatrix(record){
   html += '</tbody></table></div>';
   holder.innerHTML = html;
   wireSubjectMatrixColumnHover(holder);
+  if(d3Ready(holder)) holder.querySelectorAll('.tp-spark').forEach(el=>{
+    const v = el.dataset.scores.split(',').map(Number);
+    const x = d3.scaleLinear([0, v.length-1], [2, 58]), y = d3.scaleLinear(d3.extent(v), [16, 2]);
+    d3Svg(el, 60, 18).append('path').style('fill','none').style('stroke','currentColor').style('stroke-width',1.8)
+      .attr('d', d3.line().x((d,i)=>x(i)).y(y)(v));
+  });
 }
 
 // Hovering (or tapping, on touch) any score in an exam's column highlights
@@ -2944,60 +3112,11 @@ function renderScoreTrend(record){
     selectedExamKey = points[points.length - 1].key;
   }
 
-  // ── Build the line graph as a responsive inline SVG that scales to the
-  // card's width (no horizontal scrolling — it shrinks/grows to fit).
-  const W = 560, H = 148, padX = 26, padTop = 26, padBottom = 22;
-  const avgs = points.map(p => p.avg);
-  const max = Math.max(...avgs, 100);
-  const min = Math.min(...avgs, 0);
-  const range = Math.max(1, max - min);
-  const innerW = W - padX * 2;
-  const innerH = H - padTop - padBottom;
-  const stepX = points.length > 1 ? innerW / (points.length - 1) : 0;
-
-  const coords = points.map((p, i) => ({
-    ...p,
-    x: points.length > 1 ? padX + i * stepX : W / 2,
-    y: padTop + (1 - (p.avg - min) / range) * innerH,
-  }));
-
-  const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
-  const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(H - padBottom).toFixed(1)} `
-    + `L${coords[0].x.toFixed(1)},${(H - padBottom).toFixed(1)} Z`;
-
-  const valueLabels = coords.map(c => `<text x="${c.x.toFixed(1)}" y="${(c.y - 12).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" font-family="'JetBrains Mono',monospace" fill="${c.key === selectedExamKey ? 'var(--blue-dk)' : 'var(--text2)'}">${c.avg.toFixed(1)}</text>`).join('');
-  const xLabels = coords.map(c => `<text x="${c.x.toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="9" font-weight="700" fill="${c.key === selectedExamKey ? 'var(--text)' : 'var(--text3)'}">${(c.label || '').replace(/</g, '&lt;').slice(0, 12)}</text>`).join('');
-  const dots = coords.map(c => {
-    const sel = c.key === selectedExamKey;
-    return `<g class="tp-trend-pt" data-key="${c.key}" tabindex="0" role="button" aria-label="View ${(c.label||'this exam').replace(/</g,'&lt;')}" style="cursor:pointer;outline:none;">
-      <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="13" fill="transparent"></circle>
-      ${sel ? `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="9" fill="var(--blue)" opacity=".18"></circle>` : ''}
-      <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${sel ? 6 : 4.5}" fill="${sel ? 'var(--blue-dk)' : 'var(--surface)'}" stroke="var(--blue-dk)" stroke-width="2.2"></circle>
-    </g>`;
-  }).join('');
-
-  holder.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;overflow:visible;" preserveAspectRatio="xMidYMid meet">
-    <defs>
-      <linearGradient id="tpTrendFill" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="var(--blue-lt)" stop-opacity=".3"></stop>
-        <stop offset="100%" stop-color="var(--blue-lt)" stop-opacity="0"></stop>
-      </linearGradient>
-    </defs>
-    <path d="${areaPath}" fill="url(#tpTrendFill)"></path>
-    <path d="${linePath}" fill="none" stroke="var(--blue-dk)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
-    ${valueLabels}
-    ${dots}
-    ${xLabels}
-  </svg>`;
-
   const selectPoint = (key) => {
     selectedExamKey = key;
     renderScoreTrend(record); // redraw so the picked point/dropdown highlights, then cascades below
   };
-  holder.querySelectorAll('.tp-trend-pt').forEach(el => {
-    el.addEventListener('click', () => selectPoint(el.getAttribute('data-key')));
-    el.addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); selectPoint(el.getAttribute('data-key')); } });
-  });
+  if(d3Ready(holder)) d3LineChart(holder, points.map(p=>({ key:p.key, label:p.label, value:p.avg })), { selected:selectedExamKey, onSelect:selectPoint });
 
   // Dropdown switcher — lives at the top of the Overview tab now, above
   // everything it drives. Same selection as clicking a point on the graph,
@@ -3062,12 +3181,80 @@ function computeConsistency(examRec){
   return { sd, label: 'Mixed by subject', color: 'var(--orange-dk)' };
 }
 
+/* ── Advanced insights (uses only this child's scores + class aggregates) ── */
+function renderInsights(rec){
+  const [ins, radar, pos, tgt] = ['tp-insights','tp-radar','tp-position','tp-targets'].map(id=>document.getElementById(id));
+  if(!ins || !radar || !pos || !tgt) return;
+  const subs = rec ? subjectEntries(rec) : [];
+  if(!subs.length){ [ins,radar,pos,tgt].forEach(el=>el.innerHTML = '<div class="tp-empty">No scores to analyse yet.</div>'); return; }
+  const esc = t => String(t).replace(/</g,'&lt;');
+  const mean = list => list.reduce((a,b)=>a+b.score,0)/list.length;
+  const history = examHistoryFor(rec).slice().reverse().filter(r=>subjectEntries(r).length); // oldest → newest
+  const at = history.findIndex(r=>r.key === rec.key);
+  const upto = history.slice(0, at+1), prev = upto[upto.length-2];
+  const avg = mean(subs), lines = [];
+
+  const vs = subs.map(s=>({ ...s, c:classAverageFor(s.subject, rec) })).filter(s=>s.c !== null);
+  if(vs.length) lines.push(`Above the class average in <b>${vs.filter(s=>s.score > s.c).length} of ${vs.length}</b> subjects.`);
+  if(prev){
+    const old = Object.fromEntries(subjectEntries(prev).map(s=>[s.subject, s.score]));
+    const moves = subs.filter(s=>old[s.subject] != null).map(s=>({ subject:s.subject, d:s.score-old[s.subject] })).sort((a,b)=>b.d-a.d);
+    if(moves.length && moves[0].d > 0) lines.push(`Biggest rise: <b>${esc(moves[0].subject)}</b> (+${moves[0].d.toFixed(0)}).`);
+    const low = moves[moves.length-1];
+    if(low && low.d < 0) lines.push(`Biggest drop: <b>${esc(low.subject)}</b> (${low.d.toFixed(0)}). Worth raising with the teacher.`);
+  }
+  if(upto.length >= 3){
+    const ys = upto.map(r=>mean(subjectEntries(r))), mx = (ys.length-1)/2, my = d3Mean(ys);
+    const slope = ys.reduce((a,y,i)=>a+(i-mx)*(y-my),0) / ys.reduce((a,y,i)=>a+(i-mx)**2,0);
+    const next = Math.max(0, Math.min(100, my + slope*(ys.length-mx)));
+    lines.push(`If the pattern across ${ys.length} exams holds, the next average is about <b>${next.toFixed(0)}</b>. This is a rough estimate.`);
+  }
+  lines.push(`Overall average <b>${avg.toFixed(1)}</b>: ${cbcBand(avg).label}.`);
+  ins.innerHTML = `<ul style="margin:0;padding-left:18px;font-size:.82rem;line-height:1.7;">${lines.map(l=>`<li>${l}</li>`).join('')}</ul>`;
+
+  const goals = subs.map(s=>{
+    const goal = [CBC_MINS[5], CBC_MINS[3], CBC_MINS[1]].find(m=>m > s.score);
+    return goal == null ? null : { ...s, goal, gap:goal-s.score };
+  }).filter(Boolean).sort((a,b)=>a.gap-b.gap);
+  tgt.innerHTML = goals.length ? goals.slice(0,5).map(g=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:.78rem;font-weight:700;"><span>${esc(g.subject)}: ${g.score} → ${g.goal}</span><span style="color:${cbcBand(g.goal).dark};">+${+g.gap.toFixed(1)} for ${cbcBand(g.goal).label.split(' ')[0]}</span></div>`).join('')
+    : '<div class="tp-empty">Every subject is already in the top level.</div>';
+
+  if(typeof d3 === 'undefined') return;
+
+  const ranked = upto.filter(r=>classAgg[r.key] && classAgg[r.key].beats != null);
+  if(ranked.length) d3LineChart(pos, ranked.map(r=>({ key:r.key, label:r['Grade']||'Exam', value:classAgg[r.key].beats })), { suffix:'%' });
+  else pos.innerHTML = '<div class="tp-empty">No class position published yet.</div>';
+
+  if(subs.length < 3){ radar.innerHTML = '<div class="tp-empty">Needs at least three subjects.</div>'; return; }
+  const svg = d3Svg(radar, 420, 300); svg.style('max-width','520px').style('margin','0 auto');
+  const g = svg.append('g').attr('transform','translate(210,150)');
+  const angle = i => i*2*Math.PI/subs.length, r = d3.scaleLinear([0,100],[0,108]).clamp(true);
+  [25,50,75,100].forEach(v=>g.append('circle').attr('r',r(v)).style('fill','none').style('stroke','var(--border)'));
+  subs.forEach((s,i)=>{
+    const [x,y] = d3.pointRadial(angle(i), r(100)), [tx,ty] = d3.pointRadial(angle(i), r(100)+14);
+    g.append('line').attr('x2',x).attr('y2',y).style('stroke','var(--border)');
+    d3Text(g, tx, ty+3, s.subject.slice(0,14), Math.abs(tx) < 10 ? 'middle' : tx > 0 ? 'start' : 'end', 'var(--text2)', 9)
+      .append('title').text(`${s.subject}: ${s.score}`);
+  });
+  const shape = d3.lineRadial().angle((d,i)=>angle(i)).radius(d=>r(d)).curve(d3.curveLinearClosed);
+  g.append('path').attr('d', shape(subs.map(s=>s.score))).style('fill','var(--blue)').style('fill-opacity',.2).style('stroke','var(--blue-dk)').style('stroke-width',2);
+  if(vs.length === subs.length) g.append('path').attr('d', shape(vs.map(s=>s.c))).style('fill','none').style('stroke','var(--text2)').style('stroke-dasharray','4 3');
+}
+function d3Mean(v){ return v.reduce((a,b)=>a+b,0)/v.length; }
+
 function renderStatsAndBars(examRec){
+  renderInsights(examRec);
   const subs = subjectEntries(examRec);
   const avg = subs.length ? parseFloat((subs.reduce((a,b)=>a+b.score,0)/subs.length).toFixed(1)) : null;
   const best = subs.length ? subs.reduce((a,b)=> b.score > a.score ? b : a) : null;
 
   document.getElementById('stat-avg').textContent = avg !== null ? avg.toFixed(1) : '—';
+  const paBand = avg !== null ? cbcBand(avg) : null;
+  const paRing = document.getElementById('pa-ring'), paText = document.getElementById('pa-band');
+  paRing.style.setProperty('--p', avg !== null ? Math.max(0, Math.min(100, avg)) : 0);
+  paRing.style.setProperty('--c', paBand ? paBand.color : 'var(--surface3)');
+  paText.textContent = paBand ? paBand.label : 'No scores yet';
+  paText.style.color = paBand ? paBand.dark : '';
   document.getElementById('stat-best').textContent = best ? best.subject : '—';
   document.getElementById('stat-done').textContent = examRec ? subs.length : '—';
   document.getElementById('stat-class').textContent = examRec ? (examRec['Grade'] || '—') : '—';
@@ -3101,23 +3288,13 @@ function renderStatsAndBars(examRec){
   if(!subs.length){
     barsHolder.innerHTML = '<div class="tp-empty">No scores published for this exam yet.</div>';
   } else {
-    barsHolder.innerHTML = subs.map(s=>{
-      const band = cbcBand(s.score);
+    d3ScoreBars(barsHolder, subs.map(s=>{
       const classAvg = classAverageFor(s.subject, examRec);
-      const delta = classAvg !== null ? (s.score - classAvg) : null;
-      const deltaTxt = delta === null ? '' : (delta >= 0 ? `+${delta.toFixed(1)} vs class` : `${delta.toFixed(1)} vs class`);
-      const deltaColor = delta === null ? 'var(--text3)' : (delta >= 0 ? 'var(--green-dk)' : 'var(--red-dk)');
-      return `<div style="margin-bottom:14px;">
-        <div style="display:flex;justify-content:space-between;font-size:.8rem;font-weight:700;margin-bottom:5px;">
-          <span>${s.subject.replace(/</g,'&lt;')}</span>
-          <span class="mono">${s.score} <span style="color:${deltaColor};font-weight:800;font-size:.7rem;">${deltaTxt}</span></span>
-        </div>
-        <div style="width:100%;height:9px;border-radius:5px;background:var(--surface3);overflow:hidden;">
-          <div style="width:${Math.min(100,s.score)}%;height:100%;border-radius:5px;background:${band.color};"></div>
-        </div>
-      </div>`;
-
-    }).join('');
+      const delta = classAvg !== null ? s.score - classAvg : null;
+      return { label:s.subject, value:s.score, avg:classAvg, color:cbcBand(s.score).color,
+        text: delta === null ? `${s.score}` : `${s.score}  (${delta>=0?'+':''}${delta.toFixed(1)} vs class)`,
+        textColor: delta === null ? null : delta >= 0 ? 'var(--green-dk)' : 'var(--red-dk)' };
+    }));
   }
 }
 
@@ -3143,6 +3320,7 @@ function renderBandDonut(record){
   if(!donut || !legend) return;
 
   const subs = record ? subjectEntries(record) : [];
+  donut.querySelector('svg')?.remove();
   if(!subs.length){
     donut.style.background = 'var(--surface3)';
     if(lbl) lbl.textContent = '—';
@@ -3164,15 +3342,13 @@ function renderBandDonut(record){
   });
 
   const total = subs.length;
-  let cursor = 0;
   const active = bands.filter(b => b.count > 0);
-  const segments = active.map(b => {
-    const pct = (b.count/total)*100;
-    const seg = `${b.color} ${cursor}% ${cursor+pct}%`;
-    cursor += pct;
-    return seg;
-  });
-  donut.style.background = segments.length ? `conic-gradient(${segments.join(',')})` : 'var(--surface3)';
+  donut.style.background = 'var(--surface3)';
+  if(d3Ready(donut)){
+    const svg = d3.select(donut).insert('svg',':first-child').attr('viewBox','-28 -28 56 56')
+      .style('position','absolute').style('inset',0);
+    d3Ring(svg, active.map(b=>({ label:b.key, value:b.count, color:b.color })), 28, 6);
+  }
   if(lbl) lbl.textContent = total + (total===1?' subj':' subj');
 
   legend.innerHTML = active.map(b => `
@@ -3200,8 +3376,10 @@ function renderStrengthsGrowth(record){
 
   const strengths = subs.slice().sort((a,b)=>b.delta-a.delta).slice(0,3);
   const growth = subs.slice().sort((a,b)=>a.delta-b.delta).slice(0,3);
+  const maxDelta = Math.max(1, ...subs.map(s=>Math.abs(s.delta)));
   const row = (s, positive) => `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);">
-    <span style="font-size:.78rem;font-weight:700;">${s.subject.replace(/</g,'&lt;')}</span>
+    <span style="flex:1;font-size:.78rem;font-weight:700;">${s.subject.replace(/</g,'&lt;')}</span>
+    <span class="tp-div" data-v="${s.delta/maxDelta}" style="width:70px;margin-right:8px;"></span>
     <span class="mono" style="font-size:.72rem;font-weight:800;color:${positive?'var(--green-dk)':'var(--red-dk)'};">${s.delta>=0?'+':''}${s.delta.toFixed(1)}</span>
   </div>`;
 
@@ -3214,11 +3392,19 @@ function renderStrengthsGrowth(record){
       <div style="font-size:.68rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text3);margin-bottom:4px;">Most room to grow</div>
       ${growth.map(s=>row(s,false)).join('')}
     </div>`;
+  if(d3Ready(holder)) holder.querySelectorAll('.tp-div').forEach(el=>{
+    const v = +el.dataset.v, x = d3.scaleLinear([-1,1],[0,70]);
+    const svg = d3Svg(el, 70, 10);
+    svg.append('rect').attr('x', Math.min(x(0),x(v))).attr('width', Math.abs(x(v)-x(0))).attr('height',10).attr('rx',2)
+      .style('fill', v >= 0 ? 'var(--green)' : 'var(--red)');
+    svg.append('line').attr('x1',35).attr('x2',35).attr('y2',10).style('stroke','var(--text3)');
+  });
 }
 
 /* ══════════════════════════════════════════
    GRADES VIEW — full subject table, read-only
 ══════════════════════════════════════════ */
+let gradesExamKey = null, gradesSort = 'name';
 function renderGradesView(record){
   const holder = document.getElementById('gb-table-holder');
   const sub = document.getElementById('gr-sub');
@@ -3228,31 +3414,50 @@ function renderGradesView(record){
     return;
   }
   sub.textContent = `${record['Official Student Name']||''} — full exam history`;
-  const history = examHistoryFor(record);
+  const history = examHistoryFor(record); // newest first
   if(!history.length){
     holder.innerHTML = '<div class="tp-card tp-empty">No scores published for this exam yet.</div>';
     return;
   }
-  holder.innerHTML = history.map((rec, i) => {
-    const subs = subjectEntries(rec).sort((a,b)=>a.subject.localeCompare(b.subject));
-    const body = subs.length ? `<div class="tp-table-wrap"><table class="tp-table">
-        <thead><tr><th>Subject</th><th>Score</th><th>Class average</th><th>Level</th></tr></thead>
-        <tbody>${subs.map(s=>{
-          const band = cbcBand(s.score);
-          const classAvg = classAverageFor(s.subject, rec);
-          return `<tr>
-            <td>${s.subject.replace(/</g,'&lt;')}</td>
-            <td class="mono">${s.score}</td>
-            <td class="mono">${classAvg !== null ? classAvg.toFixed(1) : '—'}</td>
-            <td><span class="tp-score-badge" style="background:${band.color}22;color:${band.color};">${band.label}</span></td>
-          </tr>`;
-        }).join('')}</tbody>
-      </table></div>` : `<div class="tp-empty">No scores published for this exam yet.</div>`;
-    return `<details class="tp-card" style="margin-bottom:12px;" ${i===0 ? 'open' : ''}>
-      <summary style="cursor:pointer;font-weight:800;">${(rec['Grade']||'Exam').replace(/</g,'&lt;')}</summary>
-      <div style="margin-top:12px;">${body}</div>
-    </details>`;
+  const esc = t => String(t).replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const rec = history.find(r=>r.key === gradesExamKey) || history[0];
+  const subs = subjectEntries(rec).sort(gradesSort === 'score' ? (a,b)=>b.score-a.score : (a,b)=>a.subject.localeCompare(b.subject));
+  const avg = subs.length ? subs.reduce((a,b)=>a+b.score,0)/subs.length : null;
+  const rank = computeClassRank(rec);
+  const band = avg !== null ? cbcBand(avg) : null;
+
+  const tabs = `<div class="gr-tabs">${history.map(r=>`<button type="button" class="gr-tab" data-key="${esc(r.key)}" aria-pressed="${r.key === rec.key}">${esc(r['Grade']||'Exam')}</button>`).join('')}</div>`;
+  const summary = band ? `<div class="tp-card gr-summary">
+      <div class="gr-ring"></div>
+      <div style="flex:1;min-width:160px;">
+        <div style="font-weight:800;font-size:1.05rem;color:${band.dark};">${band.label}</div>
+        <div class="gr-muted">Average of ${subs.length} subject${subs.length===1?'':'s'}${rank ? `. Position ${rank.rank} of ${rank.total}` : ''}</div>
+      </div>
+      <button type="button" class="gr-tab" id="gr-sort">${gradesSort === 'score' ? 'Sort by name' : 'Sort by score'}</button>
+    </div>` : '';
+  const rows = subs.map(x=>{
+    const b = cbcBand(x.score), c = classAverageFor(x.subject, rec), d = c === null ? null : x.score - c;
+    return `<div class="gr-row">
+      <div class="gr-score mono" style="border-color:${b.color};color:${b.dark};">${x.score}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="gr-head"><b>${esc(x.subject)}</b><span style="color:${b.dark};">${b.label.split(' ')[0]}</span></div>
+        <div class="gr-track"><i style="width:${Math.max(0,Math.min(100,x.score))}%;background:${b.color};"></i>${c === null ? '' : `<em style="left:${Math.max(0,Math.min(100,c))}%;"></em>`}</div>
+        <div class="gr-muted">${d === null ? 'No class average yet' : `Class average ${c.toFixed(1)}, <b style="color:${d>=0?'var(--green-dk)':'var(--red-dk)'};">${d>=0?'+':''}${d.toFixed(1)}</b>`}</div>
+      </div>
+    </div>`;
   }).join('');
+
+  holder.innerHTML = tabs + summary + (subs.length ? `<div class="tp-card gr-list">${rows}</div>` : '<div class="tp-card tp-empty">No scores published for this exam yet.</div>');
+
+  holder.querySelectorAll('.gr-tab[data-key]').forEach(btn=>btn.addEventListener('click', ()=>{ gradesExamKey = btn.dataset.key; renderGradesView(record); }));
+  holder.querySelector('#gr-sort')?.addEventListener('click', ()=>{ gradesSort = gradesSort === 'score' ? 'name' : 'score'; renderGradesView(record); });
+
+  const ring = holder.querySelector('.gr-ring');
+  if(band && d3Ready(ring)){
+    const svg = d3Svg(ring, 96, 96), g = svg.append('g').attr('transform','translate(48,48)');
+    d3Ring(g, [{label:'Average',value:avg,color:band.color},{label:'Remaining',value:Math.max(0,100-avg),color:'var(--surface3)'}], 48, 10);
+    d3Text(g, 0, 7, avg.toFixed(1), 'middle', 'var(--text)', 20);
+  }
 }
 
 /* ══════════════════════════════════════════
@@ -3403,7 +3608,7 @@ async function renderAttendanceView(record){
       holder.innerHTML = '<div class="tp-card tp-empty">No attendance records published for your child yet.</div>';
       return;
     }
-    let html = '<div class="tp-card" style="padding:18px 18px 6px;margin-bottom:16px;"><div style="font-size:.78rem;font-weight:800;color:var(--text2);margin-bottom:10px;">Weekly attendance trend</div><div style="position:relative;height:190px;"><canvas id="pt-att-chart"></canvas></div></div>';
+    let html = '<div class="tp-card" style="padding:18px 18px 6px;margin-bottom:16px;"><div style="font-size:.78rem;font-weight:800;color:var(--text2);margin-bottom:10px;">Weekly attendance trend</div><div id="pt-att-chart" style="min-height:170px;"></div></div>';
     html += '<div class="tp-table-wrap"><table class="tp-table"><thead><tr><th>Date</th><th>Status</th><th>Note</th></tr></thead><tbody>';
     entries.forEach(a=>{
       const color = a.status === 'Present' ? 'var(--green-dk)' : a.status === 'Late' ? 'var(--orange-dk)' : 'var(--red-dk)';
@@ -3428,8 +3633,8 @@ function isoWeekStart(dateStr){
   return d.toISOString().slice(0,10);
 }
 function renderAttendanceChart(entries){
-  const canvas = document.getElementById('pt-att-chart');
-  if(!canvas || typeof Chart === 'undefined') return;
+  const host = document.getElementById('pt-att-chart');
+  if(!d3Ready(host)) return;
   const byWeek = {};
   entries.forEach(a=>{
     if(!a.date) return;
@@ -3441,12 +3646,7 @@ function renderAttendanceChart(entries){
   const weeks = Object.keys(byWeek).sort().slice(-10);
   const labels = weeks.map(wk => new Date(wk+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}));
   const rates = weeks.map(wk => Math.round((byWeek[wk].ok / byWeek[wk].total) * 100));
-  if(window._parentAttChart) window._parentAttChart.destroy();
-  window._parentAttChart = new Chart(canvas, {
-    type:'line',
-    data:{ labels, datasets:[{ label:'% Present', data:rates, borderColor:'#2980b9', backgroundColor:'rgba(41,128,185,.15)', tension:.35, fill:true, spanGaps:true, pointRadius:3 }] },
-    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{ min:0, max:100, ticks:{callback:v=>v+'%'} } } }
-  });
+  if(weeks.length) d3LineChart(host, weeks.map((w,i)=>({ key:w, label:labels[i], value:rates[i] })), { suffix:'%' });
 }
 
 // Overview's "Attendance Snapshot" card — kept independent of the dedicated
@@ -3504,11 +3704,7 @@ function renderAttendanceSnapshot(entries){
 
   if(sub) sub.textContent = `${total} recorded day${total===1?'':'s'} this term`;
   holder.innerHTML = `
-    <div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin-bottom:12px;background:var(--surface3);">
-      <div style="width:${pct(present)}%;background:var(--green);"></div>
-      <div style="width:${pct(late)}%;background:var(--gold);"></div>
-      <div style="width:${pct(absent)}%;background:var(--red);"></div>
-    </div>
+    <div class="tp-att-ring" style="width:120px;margin:0 auto 12px;"></div>
     <div style="display:flex;flex-direction:column;gap:7px;">
       <div style="display:flex;justify-content:space-between;font-size:.75rem;font-weight:700;">
         <span style="display:flex;align-items:center;gap:6px;"><span style="width:9px;height:9px;border-radius:3px;background:var(--green);"></span>Present</span>
@@ -3523,6 +3719,12 @@ function renderAttendanceSnapshot(entries){
         <span class="mono">${absent} · ${pct(absent)}%</span>
       </div>
     </div>`;
+  const ring = holder.querySelector('.tp-att-ring');
+  if(d3Ready(ring)){
+    const svg = d3Svg(ring, 120, 120), g = svg.append('g').attr('transform','translate(60,60)');
+    d3Ring(g, [{label:'Present',value:present,color:'var(--green)'},{label:'Late',value:late,color:'var(--gold)'},{label:'Absent',value:absent,color:'var(--red)'}], 58, 16);
+    d3Text(g, 0, 6, pct(present+late)+'%', 'middle', 'var(--text)', 18);
+  }
 }
 /* ══════════════════════════════════════════
    ANNOUNCEMENTS — Firestore, real-time, read-only for parents
@@ -5431,18 +5633,21 @@ function _alUnlock(){
   try{ _alCtx = _alCtx || new (window.AudioContext || window.webkitAudioContext)(); if(_alCtx.state === 'suspended') _alCtx.resume(); }catch(e){}
 }
 ['pointerdown','keydown','touchstart'].forEach(ev => document.addEventListener(ev, _alUnlock, { passive:true }));
-function playNotifySound(){
+function playNotifySound(type='info'){
   if(!_alSoundOn || !_alCtx) return;
   try{
     const t0 = _alCtx.currentTime;
-    [[880,0],[1318,0.16]].forEach(([f,d])=>{
+    const tones = type === 'error' ? [[330,0],[220,0.18]]        // falling: something failed
+      : (type === 'warn' || type === 'warning') ? [[660,0],[660,0.18]]
+      : [[880,0],[1318,0.16]];
+    tones.forEach(([f,d])=>{
       const o = _alCtx.createOscillator(), g = _alCtx.createGain();
       o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(_alCtx.destination);
       g.gain.setValueAtTime(0.0001, t0+d); g.gain.exponentialRampToValueAtTime(0.25, t0+d+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0+d+0.32);
       o.start(t0+d); o.stop(t0+d+0.34);
     });
   }catch(e){}
-  try{ if(navigator.vibrate) navigator.vibrate(120); }catch(e){}
+  try{ if(navigator.vibrate) navigator.vibrate(type === 'error' ? [120,80,120] : 120); }catch(e){}
 }
 function _alLoad(){
   const u = auth.currentUser; const uid = u ? u.uid : '';
